@@ -83,6 +83,7 @@ sequenceDiagram
       Window-->>Owner: That file in its default application
     else The owner knows which copy to keep
       Owner->>Window: Select Keep, Delete, or Skip
+      Note over Window: A click records that choice, including when it is already selected
     else The owner does not know
       Owner->>Window: Skip the set
     else The owner keeps a whole folder
@@ -100,7 +101,7 @@ The recommendation the owner sees follows the rank in `docs/architecture.md`:
 
 `report_v1.pdf` and `report_final.pdf` with different bytes do not form a group. With identical bytes they do, and the version words still do not pick the keeper.
 
-The owner’s decision is stored against the file id. Open does not record a decision: it hands the copy’s cleaned absolute path to the default application. Keep, Delete, and Skip are radios. The selected radio is the recorded decision, or the suggestion when none is recorded. A tie leaves them clear. The path on a decision is the absolute path; the window draws that path relative to the scan root and draws the size in B, KB, MB, or GB. The left pane is an outline: the disclosure expands a directory, and the directory’s name selects it. Selecting a directory offers to trash that folder and everything inside it. That action calls Trash once and is not UC-4. It does not run the last-copy check and it does not write the library. A directory outside the scan root is refused. Selecting a set does not trash anything. Skip on a set records skip for every member. Applying the folder action records keep for every matching exact member in that folder and delete for members of those groups in other folders. It does not decide a similar group, and it does not decide an exact group of a different type.
+The owner’s decision is stored against the file id. Open does not record a decision: it hands the copy’s cleaned absolute path to the default application. Keep, Delete, and Skip are radios. The selected radio is the recorded decision, or the suggestion when none is recorded. Showing the suggestion does not record it. Apply and Dry run record that shown Keep or Delete, and clicking a radio that is already selected records that same choice. A tie leaves them clear and records nothing until the owner selects one. The path on a decision is the absolute path; the window draws that path relative to the scan root and draws the size in B, KB, MB, or GB. The left pane is an outline: the disclosure expands a directory, and the directory’s name selects it. Selecting a directory offers to trash that folder and everything inside it. That action calls Trash once and is not UC-4. It does not run the last-copy check and it does not write the library. A directory outside the scan root is refused. Selecting a set does not trash anything. Skip on a set records skip for every member. Applying the folder action records keep for every matching exact member in that folder and delete for members of those groups in other folders. It does not decide a similar group, and it does not decide an exact group of a different type.
 
 When the scan root has a synced-folder path segment (`CloudStorage`, `Mobile Documents`, `Dropbox`, or `Google Drive`), the window shows the banner from `docs/architecture.md` before the owner confirms a delete.
 
@@ -139,6 +140,7 @@ sequenceDiagram
   participant Disk as Filesystem
   participant Library as Library repository
   Owner->>Apply: Apply session
+  Apply->>Apply: Record the shown Keep and Delete
   Apply->>Apply: Reject unconfirmed deletes
   alt The plan would trash the last copy of a file
     Apply-->>Owner: Accent warning in that file's preview
@@ -220,6 +222,7 @@ sequenceDiagram
   participant Plan as Plan preview
   participant Disk as Filesystem and library
   Owner->>Window: Dry run
+  Window->>Plan: Record the shown Keep and Delete
   Window->>Plan: Same checks as apply
   alt The plan is valid
     Plan-->>Window: Trash list, moves, library upserts
@@ -232,7 +235,7 @@ sequenceDiagram
   end
 ```
 
-A dry-run does not record a new decision and does not replace Apply.
+A dry-run records a shown Keep or Delete that is not yet a decision. It does not trash files, does not write the library, and does not replace Apply.
 
 ## Out of scope for these use cases
 

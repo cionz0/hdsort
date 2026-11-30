@@ -87,22 +87,24 @@ func TestAcceptance_ApplyStopsWhenTrashFails(t *testing.T) {
 }
 
 func TestAcceptance_ApplyRejectsUnconfirmedDelete(t *testing.T) {
-	root := t.TempDir()
+	root, trashDir := scanAndTrash(t)
 	keeper, duplicate, files := duplicatePair(t, root)
 	session := recommend(t, root, files, keeper, duplicate)
 	session = decide(t, session, keeper, domain.ChoiceKeep)
 	store := openStore(t)
-	port := &failTrash{}
 
-	got, err := app.Apply(session, files, store, port, filesystem.NewOpener())
-	if !errors.Is(err, domain.ErrUnconfirmedDelete) {
-		t.Fatalf("Apply error = %v, want unconfirmed delete", err)
+	got, err := app.Apply(session, files, store, trash.NewFreedesktop(trashDir), filesystem.NewOpener())
+	if err != nil {
+		t.Fatal(err)
 	}
-	if port.calls != 0 {
-		t.Fatalf("trash calls = %d, want 0", port.calls)
+	if got.Status() != domain.StatusApplied {
+		t.Fatalf("status = %s, want applied", got.Status())
 	}
-	if got.Status() != domain.StatusOpen {
-		t.Fatalf("status = %s, want open", got.Status())
+	if _, err := os.Stat(keeper); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(duplicate); !os.IsNotExist(err) {
+		t.Fatalf("suggested delete still present: %v", err)
 	}
 }
 
@@ -180,18 +182,22 @@ func TestAcceptance_DryRunRejectsUnconfirmedDelete(t *testing.T) {
 	session = decide(t, session, keeper, domain.ChoiceKeep)
 	store := openStore(t)
 	port := &failTrash{}
-	disk := filesystem.NewOpener()
 
-	_, errApply := app.Apply(session, files, store, port, disk)
-	_, errDry := app.DryRun(session, files, store, port, disk)
-	if !errors.Is(errApply, domain.ErrUnconfirmedDelete) || !errors.Is(errDry, domain.ErrUnconfirmedDelete) {
-		t.Fatalf("apply %v, dry-run %v", errApply, errDry)
+	report, err := app.DryRun(session, files, store, port, filesystem.NewOpener())
+	if err != nil {
+		t.Fatal(err)
 	}
-	if errApply.Error() != errDry.Error() {
-		t.Fatalf("rejections differ: apply %v, dry-run %v", errApply, errDry)
+	if !containsPath(report.Trash, duplicate) {
+		t.Fatalf("trash = %v, want %s", report.Trash, duplicate)
+	}
+	if containsPath(report.Trash, keeper) {
+		t.Fatalf("trash = %v, includes the keeper", report.Trash)
 	}
 	if port.calls != 0 {
 		t.Fatalf("trash calls = %d, want 0", port.calls)
+	}
+	if _, err := os.Stat(duplicate); err != nil {
+		t.Fatal(err)
 	}
 }
 

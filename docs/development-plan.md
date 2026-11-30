@@ -28,6 +28,7 @@ Status below is the source of truth for “what is next.” The session that fin
 | 20 | [prompts/20-trash-selected-folder.md](../prompts/20-trash-selected-folder.md) | done (`internal/app`) | Trash the selected folder and everything inside it |
 | 21 | [prompts/21-confirm-last-copy.md](../prompts/21-confirm-last-copy.md) | done (`internal/app`) | Confirm before trashing the last copy, naming each file |
 | 22 | [prompts/22-last-copy-in-the-preview.md](../prompts/22-last-copy-in-the-preview.md) | done (`internal/app`) | Per-file last-copy warning in the preview pane |
+| 23 | [prompts/23-shown-choice-is-a-decision.md](../prompts/23-shown-choice-is-a-decision.md) | done (`internal/app`) | A radio that shows Delete or Keep counts when Apply or Dry run runs |
 
 ## How to run a session
 

@@ -72,7 +72,7 @@ func LastCopyPaths(session domain.Session, files []domain.FileRef, lib LibraryRe
 }
 
 func apply(session domain.Session, files []domain.FileRef, lib LibraryRepository, trash Trasher, disk Relocator, allowLastCopy bool) (domain.Session, error) {
-	plan, err := prepare(session, files, lib, allowLastCopy)
+	plan, session, err := prepare(session, files, lib, allowLastCopy)
 	if err != nil {
 		return session, err
 	}
@@ -113,7 +113,7 @@ func apply(session domain.Session, files []domain.FileRef, lib LibraryRepository
 // does not rename, and does not write the library. The session stays open.
 // A failed check returns the same error Apply would return.
 func DryRun(session domain.Session, files []domain.FileRef, lib LibraryRepository, trash Trasher, disk Relocator) (PlanReport, error) {
-	plan, err := prepare(session, files, lib, false)
+	plan, _, err := prepare(session, files, lib, false)
 	if err != nil {
 		return PlanReport{}, err
 	}
@@ -123,13 +123,14 @@ func DryRun(session domain.Session, files []domain.FileRef, lib LibraryRepositor
 	return plan.report, nil
 }
 
-func prepare(session domain.Session, files []domain.FileRef, lib LibraryRepository, allowLastCopy bool) (prepared, error) {
-	if session.Status() != domain.StatusOpen {
-		return prepared{}, domain.ErrSessionNotOpen
+func prepare(session domain.Session, files []domain.FileRef, lib LibraryRepository, allowLastCopy bool) (prepared, domain.Session, error) {
+	session, err := RecordShownChoices(session)
+	if err != nil {
+		return prepared{}, session, err
 	}
 	library, err := lib.List()
 	if err != nil {
-		return prepared{}, err
+		return prepared{}, session, err
 	}
 	trash := trashPaths(session)
 	if err := domain.CheckPlan(domain.Plan{
@@ -138,12 +139,12 @@ func prepare(session domain.Session, files []domain.FileRef, lib LibraryReposito
 		Decisions: session.Decisions,
 		Library:   library,
 	}); err != nil && !(allowLastCopy && errors.Is(err, domain.ErrLastCopy)) {
-		return prepared{}, err
+		return prepared{}, session, err
 	}
 	moves := confirmedMoves(session)
 	survivors, err := survivorsOf(session, files, moves)
 	if err != nil {
-		return prepared{}, err
+		return prepared{}, session, err
 	}
 	upserts := make([]string, len(survivors))
 	for i, item := range survivors {
@@ -156,7 +157,7 @@ func prepare(session domain.Session, files []domain.FileRef, lib LibraryReposito
 			Upserts: upserts,
 		},
 		survivors: survivors,
-	}, nil
+	}, session, nil
 }
 
 func trashPaths(session domain.Session) []string {
@@ -170,18 +171,21 @@ func trashPaths(session domain.Session) []string {
 		seen[key] = struct{}{}
 		paths = append(paths, path)
 	}
+	for _, decision := range session.Decisions {
+		if decision.Choice == domain.ChoiceDelete {
+			add(decision.Path)
+		}
+	}
 	for _, group := range session.Exact {
 		rec, ok := group.Recommendation()
 		if !ok {
 			continue
 		}
 		for _, path := range rec.Trash {
+			if choice, ok := choiceFor(session.Decisions, path); ok && choice != domain.ChoiceDelete {
+				continue
+			}
 			add(path)
-		}
-	}
-	for _, decision := range session.Decisions {
-		if decision.Choice == domain.ChoiceDelete {
-			add(decision.Path)
 		}
 	}
 	return paths

@@ -74,9 +74,12 @@ func TestAcceptance_ConfirmationDoesNotSkipOtherChecks(t *testing.T) {
 	}
 	session := domain.NewSession(root)
 	session.Exact = []domain.ExactGroup{group}
-	_, err = app.ApplyAllowingLastCopy(session, []domain.FileRef{file}, openStore(t), trash.NewFreedesktop(trashDir), filesystem.NewOpener())
-	if !errors.Is(err, domain.ErrUnconfirmedDelete) {
-		t.Fatalf("Apply error = %v", err)
+	got, err := app.ApplyAllowingLastCopy(session, []domain.FileRef{file}, openStore(t), trash.NewFreedesktop(trashDir), filesystem.NewOpener())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status() != domain.StatusApplied {
+		t.Fatalf("status = %s", got.Status())
 	}
 	if _, err := os.Stat(path); err != nil {
 		t.Fatal(err)

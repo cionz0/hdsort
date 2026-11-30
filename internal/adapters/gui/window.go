@@ -60,8 +60,9 @@ func Run(d Deps) error {
 }
 
 type choiceButtons struct {
-	launch widget.Clickable
-	choice widget.Enum
+	launch             widget.Clickable
+	choice             widget.Enum
+	keep, del, skipHit widget.Clickable
 }
 
 type rowButtons struct {
@@ -557,14 +558,28 @@ func (u *ui) copyColumn(gtx layout.Context, root string, row app.FolderRow, memb
 					layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 					layout.Rigid(u.quietButton(&b.launch, "Open")),
 					layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
-					layout.Rigid(u.radio(&b.choice, string(domain.ChoiceKeep), "Keep")),
-					layout.Rigid(u.radio(&b.choice, string(domain.ChoiceDelete), "Delete")),
-					layout.Rigid(u.radio(&b.choice, string(domain.ChoiceSkip), "Skip")),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						return u.choiceRadio(gtx, b, member.Path, string(domain.ChoiceKeep), "Keep", &b.keep)
+					}),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						return u.choiceRadio(gtx, b, member.Path, string(domain.ChoiceDelete), "Delete", &b.del)
+					}),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						return u.choiceRadio(gtx, b, member.Path, string(domain.ChoiceSkip), "Skip", &b.skipHit)
+					}),
 				}
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx, lines...)
 			})
 		}))
 	})
+}
+
+func (u *ui) choiceRadio(gtx layout.Context, b *choiceButtons, path, key, label string, click *widget.Clickable) layout.Dimensions {
+	if click.Clicked(gtx) {
+		b.choice.Value = key
+		u.decide(path, domain.Choice(key))
+	}
+	return click.Layout(gtx, u.radio(&b.choice, key, label))
 }
 
 func (u *ui) radio(group *widget.Enum, key, label string) layout.Widget {
@@ -641,7 +656,7 @@ func (u *ui) decide(path string, choice domain.Choice) {
 		u.note = err.Error()
 	} else {
 		u.session = next
-		u.confirmed = app.WithoutLastCopy(u.confirmed, path)
+		u.dropLastCopy(path)
 	}
 	u.mu.Unlock()
 	u.storeWarnings()
@@ -782,6 +797,19 @@ func (u *ui) dryRun() {
 	session := u.session
 	files := append([]domain.FileRef(nil), u.files...)
 	u.mu.Unlock()
+	next, err := app.RecordShownChoices(session)
+	if err != nil {
+		u.mu.Lock()
+		u.drying = false
+		u.note = err.Error()
+		u.mu.Unlock()
+		u.win.Invalidate()
+		return
+	}
+	u.mu.Lock()
+	u.session = next
+	session = next
+	u.mu.Unlock()
 	go func() {
 		report, err := app.DryRun(session, files, u.deps.Library, u.deps.Trash, u.deps.Disk)
 		u.mu.Lock()
@@ -794,6 +822,7 @@ func (u *ui) dryRun() {
 			u.note = app.FormatDryRun(report)
 		}
 		u.mu.Unlock()
+		u.storeWarnings()
 		u.win.Invalidate()
 	}()
 }
@@ -884,7 +913,7 @@ func (u *ui) skipSet(paths []string) {
 		u.session = next
 		u.note = ""
 		for _, path := range paths {
-			u.confirmed = app.WithoutLastCopy(u.confirmed, path)
+			u.dropLastCopy(path)
 		}
 	}
 	u.mu.Unlock()
@@ -908,7 +937,7 @@ func (u *ui) applyFolder(row app.FolderRow) {
 		u.session = next
 		u.note = ""
 		for _, member := range row.Members {
-			u.confirmed = app.WithoutLastCopy(u.confirmed, member.Path)
+			u.dropLastCopy(member.Path)
 		}
 	}
 	u.mu.Unlock()
@@ -926,8 +955,17 @@ func (u *ui) applyPlan() {
 	files := append([]domain.FileRef(nil), u.files...)
 	confirmed := cloneGroups(u.confirmed)
 	u.mu.Unlock()
+	session, err := app.RecordShownChoices(session)
+	if err != nil {
+		u.mu.Lock()
+		u.note = err.Error()
+		u.mu.Unlock()
+		u.win.Invalidate()
+		return
+	}
 	groups, err := app.LastCopyGroups(session, files, u.deps.Library)
 	u.mu.Lock()
+	u.session = session
 	if err != nil {
 		u.note = err.Error()
 		u.mu.Unlock()
@@ -935,7 +973,7 @@ func (u *ui) applyPlan() {
 		return
 	}
 	u.warnings = groups
-	if pendingLastCopies(groups, confirmed) {
+	if len(app.UnconfirmedLastCopies(groups, confirmed)) > 0 {
 		u.applyWaiting = true
 		u.note = ""
 		u.mu.Unlock()
@@ -1113,8 +1151,10 @@ func rowCovers(row app.FolderRow, group []string) bool {
 	return true
 }
 
-func pendingLastCopies(groups, confirmed [][]string) bool {
-	return len(app.UnconfirmedLastCopies(groups, confirmed)) > 0
+// dropLastCopy removes a stored confirmation that contains path.
+// The caller holds u.mu.
+func (u *ui) dropLastCopy(path string) {
+	u.confirmed = app.WithoutLastCopy(u.confirmed, path)
 }
 
 func cloneGroups(groups [][]string) [][]string {

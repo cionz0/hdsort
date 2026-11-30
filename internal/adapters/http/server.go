@@ -242,11 +242,21 @@ func (s *Server) dryRun(w nethttp.ResponseWriter, r *nethttp.Request) {
 		s.writeLoadError(w, err)
 		return
 	}
-	report, err := app.DryRun(session, fileRefs(session), s.library, s.trash, s.disk)
+	next, err := app.RecordShownChoices(session)
 	if err != nil {
 		s.writePlanError(w, err)
 		return
 	}
+	if err := s.sessions.Replace(id, next); err != nil {
+		nethttp.Error(w, err.Error(), nethttp.StatusInternalServerError)
+		return
+	}
+	report, err := app.DryRun(next, fileRefs(next), s.library, s.trash, s.disk)
+	if err != nil {
+		s.writePlanError(w, err)
+		return
+	}
+	session = next
 	if wantsJSON(r) {
 		writeJSON(w, nethttp.StatusOK, reportJSON(report))
 		return
