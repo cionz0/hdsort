@@ -988,25 +988,27 @@ func (u *ui) applyPlan() {
 
 func (u *ui) finishApply(session domain.Session, files []domain.FileRef, confirmed [][]string) {
 	go func() {
-		next, err := app.ApplyIfLastCopiesConfirmed(session, files, u.deps.Library, progressTrash{inner: u.deps.Trash, ui: u}, u.deps.Disk, confirmed)
+		_, err := app.ApplyIfLastCopiesConfirmed(session, files, u.deps.Library, progressTrash{inner: u.deps.Trash, ui: u}, u.deps.Disk, confirmed)
 		u.mu.Lock()
 		u.applyBusy = false
 		u.applying = ""
 		if errors.Is(err, domain.ErrLastCopy) {
 			u.applyWaiting = true
 			u.note = ""
-		} else if err != nil {
+			u.mu.Unlock()
+			u.storeWarnings()
+			u.win.Invalidate()
+			return
+		}
+		if err != nil {
 			u.note = err.Error()
-		} else {
-			u.session = next
-			u.note = "Applied."
-			u.applyWaiting = false
-			u.warnings = nil
-			u.confirmed = nil
+			u.mu.Unlock()
+			u.storeWarnings()
+			u.win.Invalidate()
+			return
 		}
 		u.mu.Unlock()
-		u.storeWarnings()
-		u.win.Invalidate()
+		u.begin()
 	}()
 }
 

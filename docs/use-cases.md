@@ -130,7 +130,7 @@ ADR-0010 fixes the fingerprints. The separation this use case already required s
 
 ## UC-4 Apply the confirmed plan
 
-The owner asks hdsort to carry out the decisions. hdsort checks the plan, moves confirmed deletes to Trash, renames confirmed moves inside the scan root, and only then records survivors at their final paths. While a file is moving to Trash, the progress bar names that path relative to the scan root and Apply is disabled. Dry run and Start scan stay enabled.
+The owner asks hdsort to carry out the decisions. hdsort checks the plan, moves confirmed deletes to Trash, renames confirmed moves inside the scan root, and only then records survivors at their final paths. While a file is moving to Trash, the progress bar names that path relative to the scan root and Apply is disabled. Dry run and Start scan stay enabled. When every step succeeds, the review window starts a new scan of the same folder, the same scan as Start scan, and the outline and the compare pane show that result. A failed Apply does not start that scan, and the previous review stays.
 
 ```mermaid
 sequenceDiagram
@@ -139,6 +139,8 @@ sequenceDiagram
   participant Trash as Trash port
   participant Disk as Filesystem
   participant Library as Library repository
+  participant Window as Review window
+  participant Scan as Scan use case
   Owner->>Apply: Apply session
   Apply->>Apply: Record the shown Keep and Delete
   Apply->>Apply: Reject unconfirmed deletes
@@ -155,10 +157,14 @@ sequenceDiagram
     Trash-->>Apply: Ok
     Apply->>Disk: Rename each confirmed move inside the root
     Apply->>Library: Upsert survivors at their final paths
-    Apply-->>Owner: Session applied
+    Apply-->>Window: Session applied
+    Window->>Scan: Scan the same folder
+    Scan-->>Window: New groups
+    Window-->>Owner: Updated outline and compare pane
   else A trash call failed
     Trash-->>Apply: Error
     Apply-->>Owner: Session still open, library unchanged
+    Note over Window: The previous review stays
   end
 ```
 

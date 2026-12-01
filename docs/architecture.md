@@ -88,12 +88,13 @@ Port interfaces stay small and live next to the use case that calls them (Go Cod
 
 The left pane is an expandable outline of folders. The scan root is the top node. On a new scan it starts expanded and every other directory starts collapsed. Each directory shows only its own name, indented by depth, with a disclosure control. Expanding it shows the directories and the duplicate sets inside it. A file that is unique, a symlink, or a dataless placeholder is not listed. While a file is still being read it can appear; it leaves when the scan knows it is not a duplicate. An exact or similar group is one row, filed under the suggested keeper’s folder, or under the first member’s folder when the group has no recommendation. Every directory from the scan root down to that folder is a node, including a directory that has no set of its own. A folder outside the scan root is one node named with its cleaned absolute path. Clicking the disclosure toggles that directory and does not change the selection. Clicking a directory name selects that directory. The compare pane then offers one accent button that trashes the folder and everything inside it, including files that are not duplicate sets. The use case calls Trash once with that directory. It is not Apply, it does not run the last-copy check, and it does not write the library. A directory outside the scan root is refused. Clicking a set selects the set. A set that would trash the last copies of a file is marked in the outline until that file is confirmed. The compare pane then shows an accent warning above the previews: each copy selected for deletion, as its path relative to the scan root, and a button that confirms only that file. Paths drawn in the window are relative to the chosen folder. Sizes are shown as B, KB, MB, or GB. The selected set opens beside the list, separated from it by a rule. Each copy is its own bordered column: a preview, the relative path, the size, an Open button, and one radio group for Keep, Delete, and Skip. Open asks the operating system to open that copy in its default application. It uses the cleaned absolute path, and it does not record a decision or trash the file. The selected radio is the recorded decision. When there is no decision, a recommendation selects Keep on the keeper and Delete on each path in the delete list. Showing that suggestion does not record it. Apply and Dry run record the shown Keep or Delete, and clicking a radio that is already selected records that same choice. A tie and every similar group leave the radios clear and gain no decision until the owner selects one. The preview is the operating-system thumbnail when that call returns one. Otherwise a JPEG, PNG, or GIF uses the existing thumbnail, and any other type shows an empty preview well. The owner can skip one copy or the whole set, and can keep every file of the open type in that folder while deleting copies that live in other folders. Decisions still store the absolute path.
 
-Start scan, the progress bar, Dry run, and Apply share one row. The bar names the action that is running, and only that action’s control is disabled. A path in that label is relative to the scan root. The path passed to Trash stays absolute.
+Start scan, the progress bar, Dry run, and Apply share one row. The bar names the action that is running, and only that action’s control is disabled. A path in that label is relative to the scan root. The path passed to Trash stays absolute. When Apply succeeds, the window starts that same scan again on the chosen folder. The owner is not asked to pick the folder again. The outline and the compare pane drop the previous review while the scan runs, then show the new result. A failed Apply leaves the error in the note and leaves the previous review in place. Dry run and trashing a selected folder do not start this scan.
 
 ```mermaid
 sequenceDiagram
   actor Owner
   participant Window as Review window
+  participant Scan as Scan use case
   participant Trash as Trash port
   Owner->>Window: Expand a folder
   alt The owner selects a directory
@@ -119,6 +120,11 @@ sequenceDiagram
     else The owner keeps this folder
       Owner->>Window: Apply to all files of this type in this folder
     end
+  end
+  opt Apply succeeded
+    Window->>Scan: Scan the same folder
+    Scan-->>Window: New groups
+    Window-->>Owner: Updated outline and compare pane
   end
   Note over Window: Accent fills Apply, the folder action, Trash folder, and the last-copy warning
 ```
@@ -269,7 +275,7 @@ stateDiagram-v2
   open --> open: trash failed and the library was left unchanged
 ```
 
-Apply order is fixed (ADR-0004): record the Keep or Delete each radio is showing when no decision exists yet, validate the plan, trash the confirmed deletes, rename each confirmed move inside the scan root, then upsert survivors at their final paths. An unconfirmed move stays a proposal. A failed trash call leaves the library as it was and leaves the session open. A plan that would trash the last copy of a file the library does not keep waits for confirmation (ADR-0015, ADR-0016). The warning is in that file’s preview, not above the list. Apply trashes nothing until every such file is confirmed, and then it continues without a second click. It does not upsert those content IDs.
+Apply order is fixed (ADR-0004): record the Keep or Delete each radio is showing when no decision exists yet, validate the plan, trash the confirmed deletes, rename each confirmed move inside the scan root, then upsert survivors at their final paths. An unconfirmed move stays a proposal. A failed trash call leaves the library as it was and leaves the session open. The review window then keeps the previous outline and compare pane. A successful Apply is followed by a new scan of the same folder, and that scan replaces the review. A plan that would trash the last copy of a file the library does not keep waits for confirmation (ADR-0015, ADR-0016). The warning is in that file’s preview, not above the list. Apply trashes nothing until every such file is confirmed, and then it continues without a second click. It does not upsert those content IDs.
 
 Dry-run (ADR-0009) records those same shown choices, runs that same validation, and returns the operations apply would perform: Trash paths, confirmed moves, and library upserts at the survivors’ final paths. It does not call Trash, does not rename files, and does not write the library. The session stays `open`. A rejected plan returns the same rejection apply would return.
 
