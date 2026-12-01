@@ -176,7 +176,8 @@ Walk rules, applied before hashing:
 
 - Do not follow symlinks. Report each one on the session as skipped, with reason `symlink` and the link destination, so the owner can see that the path was not compared.
 - Skip directories named `.git` or `node_modules`.
-- Skip the operating system Trash and the hdsort data directory (ADR-0008).
+- Skip the hdsort data directory (ADR-0008).
+- Skip system metadata. The base name is compared without regard to case. A matching file is not hashed and is not listed as skipped. A matching directory is not entered. The file names are `.DS_Store`, `.localized`, `Icon` followed by a carriage return, a name that begins with `._`, `.com.apple.timemachine.donotpresent`, `Thumbs.db`, `ehthumbs.db`, `ehthumbs_vista.db`, `desktop.ini`, and `.directory`. The directory names are `__MACOSX`, `.Spotlight-V100`, `.fseventsd`, `.Trashes`, `.Trash`, `.Trash-` followed by digits only, `.TemporaryItems`, `.DocumentRevisions-V100`, `.apdisk`, `$RECYCLE.BIN`, and `System Volume Information`.
 - Skip dataless or unhydrated cloud placeholders. Report them on the session as skipped. Do not download them in order to hash them.
 
 ## Keeper policy

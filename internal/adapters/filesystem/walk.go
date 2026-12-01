@@ -38,8 +38,9 @@ func NewWalker(probe Probe) *Walker {
 
 // Walk returns regular files under root, plus symlinks marked as symlinks.
 // Directories named .git or node_modules are skipped, and so is dataDir
-// when it is non-empty. Symlinks are not followed. Each one is returned
-// with its destination so the scan can show it as a symlink.
+// when it is non-empty. System metadata files and directories are omitted
+// and are not reported as skipped. Symlinks are not followed. Each one is
+// returned with its destination so the scan can show it as a symlink.
 func (w *Walker) Walk(root, dataDir string) ([]app.FileEntry, error) {
 	root = filepath.Clean(root)
 	info, err := os.Stat(root)
@@ -83,7 +84,7 @@ func (w *Walker) Walk(root, dataDir string) ([]app.FileEntry, error) {
 		if !d.Type().IsRegular() {
 			return nil
 		}
-		if inside(dataDir, path) {
+		if inside(dataDir, path) || skipMetadataFile(d.Name()) {
 			return nil
 		}
 		fileInfo, err := d.Info()
@@ -109,7 +110,37 @@ func (w *Walker) Walk(root, dataDir string) ([]app.FileEntry, error) {
 }
 
 func skipDirName(name string) bool {
-	return name == ".git" || name == "node_modules"
+	if name == ".git" || name == "node_modules" {
+		return true
+	}
+	switch strings.ToLower(name) {
+	case "__macosx", ".spotlight-v100", ".fseventsd", ".trashes", ".trash",
+		".temporaryitems", ".documentrevisions-v100", ".apdisk",
+		"$recycle.bin", "system volume information":
+		return true
+	}
+	rest, ok := strings.CutPrefix(strings.ToLower(name), ".trash-")
+	if !ok || rest == "" {
+		return false
+	}
+	for _, r := range rest {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func skipMetadataFile(name string) bool {
+	switch strings.ToLower(name) {
+	case ".ds_store", ".localized", ".com.apple.timemachine.donotpresent",
+		"thumbs.db", "ehthumbs.db", "ehthumbs_vista.db", "desktop.ini", ".directory":
+		return true
+	}
+	if strings.EqualFold(name, "Icon\r") {
+		return true
+	}
+	return strings.HasPrefix(strings.ToLower(name), "._")
 }
 
 func inside(dir, path string) bool {
