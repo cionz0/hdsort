@@ -32,7 +32,7 @@ Status below is the source of truth for “what is next.” The session that fin
 | 24 | [prompts/24-rescan-after-apply.md](../prompts/24-rescan-after-apply.md) | done (`internal/app`) | After Apply succeeds, scan the same folder again and refresh the view |
 | 25 | [prompts/25-ignore-system-metadata.md](../prompts/25-ignore-system-metadata.md) | done (`internal/adapters/filesystem`) | Skip Finder, Windows, and volume metadata files and directories |
 | 26 | [prompts/26-empty-files-are-not-duplicates.md](../prompts/26-empty-files-are-not-duplicates.md) | done (`internal/app`) | A file of size 0 is not an exact or similar group |
-| 27 | [prompts/27-broken-symlinks.md](../prompts/27-broken-symlinks.md) | not started | Report a symlink whose destination does not exist |
+| 27 | [prompts/27-broken-symlinks.md](../prompts/27-broken-symlinks.md) | done (`internal/app`) | Report a symlink whose destination does not exist |
 | 28 | [prompts/28-folder-size-in-the-outline.md](../prompts/28-folder-size-in-the-outline.md) | not started | Show each folder's size as human-readable kept/total |
 | 29 | [prompts/29-originals-folder.md](../prompts/29-originals-folder.md) | not started | Keep a folder of originals for this scan or in the library |
 | 30 | [prompts/30-largest-files.md](../prompts/30-largest-files.md) | not started | Suggest the largest files in the selected folder |

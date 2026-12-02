@@ -70,7 +70,7 @@ func (w *Walker) Walk(root, dataDir string) ([]app.FileEntry, error) {
 			}
 			entries = append(entries, app.FileEntry{
 				Path:         path,
-				Availability: app.AvailabilitySymlink,
+				Availability: symlinkAvailability(path, target),
 				Target:       target,
 			})
 			return nil
@@ -107,6 +107,18 @@ func (w *Walker) Walk(root, dataDir string) ([]app.FileEntry, error) {
 		return nil, err
 	}
 	return entries, nil
+}
+
+func symlinkAvailability(path, target string) app.Availability {
+	dest := target
+	if !filepath.IsAbs(dest) {
+		dest = filepath.Join(filepath.Dir(path), dest)
+	}
+	_, err := os.Stat(dest)
+	if errors.Is(err, os.ErrNotExist) {
+		return app.AvailabilityBrokenSymlink
+	}
+	return app.AvailabilitySymlink
 }
 
 func skipDirName(name string) bool {

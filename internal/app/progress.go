@@ -11,11 +11,12 @@ const (
 
 // Outcomes shown on a processed row.
 const (
-	OutcomeUnique   = "unique"
-	OutcomeExact    = "exact"
-	OutcomeWaiting  = "waiting"
-	OutcomeSymlink  = "symlink"
-	OutcomeDataless = "dataless"
+	OutcomeUnique        = "unique"
+	OutcomeExact         = "exact"
+	OutcomeWaiting       = "waiting"
+	OutcomeSymlink       = "symlink"
+	OutcomeBrokenSymlink = "broken-symlink"
+	OutcomeDataless      = "dataless"
 )
 
 // ProgressEvent is one step of a scan that is still running.

@@ -53,7 +53,7 @@ func (b *FolderBoard) Apply(ev ProgressEvent) {
 			b.Rows[i].Size = ev.Size
 		}
 	case EventProcessed:
-		if ev.Outcome == OutcomeUnique || ev.Outcome == OutcomeSymlink || ev.Outcome == OutcomeDataless {
+		if ev.Outcome == OutcomeUnique || ev.Outcome == OutcomeSymlink || ev.Outcome == OutcomeBrokenSymlink || ev.Outcome == OutcomeDataless {
 			b.remove(ev.Path)
 			break
 		}

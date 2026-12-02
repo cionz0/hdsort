@@ -17,12 +17,13 @@ const (
 type SkipReason string
 
 const (
-	SkipDataless SkipReason = "dataless"
-	SkipSymlink  SkipReason = "symlink"
+	SkipDataless      SkipReason = "dataless"
+	SkipSymlink       SkipReason = "symlink"
+	SkipBrokenSymlink SkipReason = "broken-symlink"
 )
 
 // Skipped is a path the scan did not hash.
-// Target is the symlink destination when Reason is symlink, and empty otherwise.
+// Target is the symlink destination when Reason is symlink or broken-symlink, and empty otherwise.
 type Skipped struct {
 	Path   string
 	Reason SkipReason

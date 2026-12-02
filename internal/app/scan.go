@@ -15,6 +15,7 @@ const (
 	AvailabilityReadable Availability = iota
 	AvailabilityDataless
 	AvailabilitySymlink
+	AvailabilityBrokenSymlink
 )
 
 // FileEntry is one path the walk found, before hashing.
@@ -115,13 +116,19 @@ func Scan(root, dataDir string, walk Walker, files FileReader, id Identifier, si
 			})
 			emit(ProgressEvent{Kind: EventProcessed, Path: entry.Path, Size: entry.Size, Outcome: OutcomeDataless})
 			continue
-		case AvailabilitySymlink:
+		case AvailabilitySymlink, AvailabilityBrokenSymlink:
+			reason := domain.SkipSymlink
+			outcome := OutcomeSymlink
+			if entry.Availability == AvailabilityBrokenSymlink {
+				reason = domain.SkipBrokenSymlink
+				outcome = OutcomeBrokenSymlink
+			}
 			skipped = append(skipped, domain.Skipped{
 				Path:   entry.Path,
-				Reason: domain.SkipSymlink,
+				Reason: reason,
 				Target: entry.Target,
 			})
-			emit(ProgressEvent{Kind: EventProcessed, Path: entry.Path, Size: entry.Size, Outcome: OutcomeSymlink})
+			emit(ProgressEvent{Kind: EventProcessed, Path: entry.Path, Size: entry.Size, Outcome: outcome})
 			continue
 		}
 		hashing = append(hashing, entry)
