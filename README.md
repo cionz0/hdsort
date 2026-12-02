@@ -50,19 +50,21 @@ The binary talks only to folders on that computer. It is not a cloud service.
 
 ## Status
 
-Prompts 01 through 25 are done. The notes under [Later ideas](#later-ideas) are not prompts and are not the next session.
+Prompt 26 is next. Prompts 01 through 25 are done. The notes under [Later ideas](#later-ideas) are not prompts and are not the next session.
 
 ## Later ideas
 
 These are product notes only. They are not in [`docs/development-plan.md`](docs/development-plan.md), and no prompt exists for them yet. A session implements one only after a prompt is written. Where a note changes a rule that already has an ADR, that session adds a new ADR first.
 
-### Suggest files to remove from a folder
+Prompts 26 through 35 cover the other cleanup notes. Two notes stay here.
 
-Inspect one selected folder and suggest files the owner might delete, using signals other than “this is a duplicate.” Size and last use are the first criteria. Other criteria should be taken from programs that already do this kind of cleanup, including CleanMyMac, Gemini, and [czkawka](https://github.com/qarmin/czkawka). The suggestion still waits for an explicit delete. Today the only delete suggestions are the ones inside a duplicate group.
+### Group similar videos and the same music
 
-### Reorganize the selected folder by file type
+Give videos and music the same treatment similar groups already give JPEG, PNG, and GIF, and text. A video group compares frames. A music group compares tags or the audio itself. czkawka does both. Gemini 2 treats similar audio the same way it treats similar photos: nothing in the group is selected for deletion until the owner says so. The algorithm needs a citation and an ADR before a prompt.
 
-Propose a new arrangement of the files that are already in the selected folder. The strategy depends on the kind of file. [ADR-0005](docs/adr/0005-layout-proposals-stay-inside-the-scan-root.md) still applies: a strategy other than the default needs its own ADR, every destination stays inside the scan root, and each move waits for confirmation. The strategy shipped today proposes no moves.
+### Report audio and archives that do not open
+
+Prompt 34 reports a JPEG, PNG, or GIF that the standard library cannot decode. Audio and archives stay here until a prompt can cite a decoder. The owner would still decide whether to trash one.
 
 ## License
 

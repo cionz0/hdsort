@@ -31,6 +31,16 @@ Status below is the source of truth for “what is next.” The session that fin
 | 23 | [prompts/23-shown-choice-is-a-decision.md](../prompts/23-shown-choice-is-a-decision.md) | done (`internal/app`) | A radio that shows Delete or Keep counts when Apply or Dry run runs |
 | 24 | [prompts/24-rescan-after-apply.md](../prompts/24-rescan-after-apply.md) | done (`internal/app`) | After Apply succeeds, scan the same folder again and refresh the view |
 | 25 | [prompts/25-ignore-system-metadata.md](../prompts/25-ignore-system-metadata.md) | done (`internal/adapters/filesystem`) | Skip Finder, Windows, and volume metadata files and directories |
+| 26 | [prompts/26-empty-files-are-not-duplicates.md](../prompts/26-empty-files-are-not-duplicates.md) | not started | A file of size 0 is not an exact or similar group |
+| 27 | [prompts/27-broken-symlinks.md](../prompts/27-broken-symlinks.md) | not started | Report a symlink whose destination does not exist |
+| 28 | [prompts/28-folder-size-in-the-outline.md](../prompts/28-folder-size-in-the-outline.md) | not started | Show each folder's size as human-readable kept/total |
+| 29 | [prompts/29-originals-folder.md](../prompts/29-originals-folder.md) | not started | Keep a folder of originals for this scan or in the library |
+| 30 | [prompts/30-largest-files.md](../prompts/30-largest-files.md) | not started | Suggest the largest files in the selected folder |
+| 31 | [prompts/31-oldest-files.md](../prompts/31-oldest-files.md) | not started | Suggest the oldest files in the selected folder |
+| 32 | [prompts/32-empty-files-and-folders.md](../prompts/32-empty-files-and-folders.md) | not started | Suggest empty files and empty folders |
+| 33 | [prompts/33-temporary-files.md](../prompts/33-temporary-files.md) | not started | Suggest temporary names such as notes~ and draft.tmp |
+| 34 | [prompts/34-files-that-do-not-open.md](../prompts/34-files-that-do-not-open.md) | not started | Report a JPEG, PNG, or GIF that does not decode |
+| 35 | [prompts/35-reorganize-by-file-type.md](../prompts/35-reorganize-by-file-type.md) | not started | Propose moving the selected folder's files into type folders |
 
 ## How to run a session
 
