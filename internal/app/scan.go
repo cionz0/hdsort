@@ -20,10 +20,14 @@ const (
 
 // FileEntry is one path the walk found, before hashing.
 // Target is set when Availability is a symlink.
+// Opened is a recorded last-opened time. The zero time means there is no such record.
+// Created is a birth time. The zero time means the platform did not report one.
 type FileEntry struct {
 	Path         string
 	Size         int64
 	ModTime      time.Time
+	Opened       time.Time
+	Created      time.Time
 	Availability Availability
 	Target       string
 }

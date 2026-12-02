@@ -49,6 +49,8 @@ func (Hasher) IdentifyReporting(files []app.FileEntry, source app.FileReader, re
 			Path:     file.Path,
 			Size:     file.Size,
 			ModTime:  file.ModTime,
+			Opened:   file.Opened,
+			Created:  file.Created,
 			Readable: true,
 		}
 		if file.Size < partialMinSize {

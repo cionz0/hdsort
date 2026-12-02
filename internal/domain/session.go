@@ -102,6 +102,28 @@ func RecordDecision(s Session, path string, choice Choice) (Session, error) {
 	return next, nil
 }
 
+// ClearDecision removes the decision for path on an open session.
+// A path with no decision leaves the decisions unchanged.
+// The input session is left unchanged.
+func ClearDecision(s Session, path string) (Session, error) {
+	if s.status != StatusOpen {
+		return s, ErrSessionNotOpen
+	}
+	if path == "" {
+		return s, fmt.Errorf("%w: decision", ErrEmptyPath)
+	}
+	key := filepath.Clean(path)
+	next := s
+	next.Decisions = make([]Decision, 0, len(s.Decisions))
+	for _, existing := range s.Decisions {
+		if filepath.Clean(existing.Path) == key {
+			continue
+		}
+		next.Decisions = append(next.Decisions, existing)
+	}
+	return next, nil
+}
+
 // ConfirmMove marks the proposal whose source is from. The move still does
 // not run until apply. The input session is left unchanged.
 func ConfirmMove(s Session, from string) (Session, error) {

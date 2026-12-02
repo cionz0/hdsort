@@ -95,10 +95,12 @@ func (w *Walker) Walk(root, dataDir string) ([]app.FileEntry, error) {
 		if w.probe.Dataless(path, fileInfo) {
 			availability = app.AvailabilityDataless
 		}
+		// Opened stays zero. A non-zero access time is not a record that the file was opened.
 		entries = append(entries, app.FileEntry{
 			Path:         path,
 			Size:         fileInfo.Size(),
 			ModTime:      fileInfo.ModTime(),
+			Created:      birthTime(path, fileInfo),
 			Availability: availability,
 		})
 		return nil

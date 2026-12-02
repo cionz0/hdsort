@@ -63,12 +63,17 @@ func LastCopyPaths(session domain.Session, files []domain.FileRef, lib LibraryRe
 	if err != nil {
 		return nil, err
 	}
-	return domain.LostCopyPaths(domain.Plan{
+	groups := pendingLastCopies(session, domain.LostCopyGroups(domain.Plan{
 		Files:     files,
 		Trash:     trashPaths(session),
 		Decisions: session.Decisions,
 		Library:   library,
-	}), nil
+	}))
+	var paths []string
+	for _, group := range groups {
+		paths = append(paths, group...)
+	}
+	return paths, nil
 }
 
 func apply(session domain.Session, files []domain.FileRef, lib LibraryRepository, trash Trasher, disk Relocator, allowLastCopy bool) (domain.Session, error) {
@@ -147,7 +152,7 @@ func prepare(session domain.Session, files []domain.FileRef, lib LibraryReposito
 		Trash:     trash,
 		Decisions: session.Decisions,
 		Library:   library,
-	}); err != nil && !(allowLastCopy && errors.Is(err, domain.ErrLastCopy)) {
+	}); err != nil && !spaceMarkAllowsLastCopy(err, allowLastCopy, session, files, library) {
 		return prepared{}, session, err
 	}
 	moves := confirmedMoves(session)
@@ -303,4 +308,70 @@ func contentIDFor(session domain.Session, files []domain.FileRef, path string) (
 		}
 	}
 	return "", false
+}
+
+// spaceMarkAllowsLastCopy lets Apply proceed when the only last copies are
+// files the owner marked and that are not members of an exact or similar group.
+// allowLastCopy is the existing confirmation of a duplicate set.
+func spaceMarkAllowsLastCopy(err error, allowLastCopy bool, session domain.Session, files []domain.FileRef, library []domain.LibraryEntry) bool {
+	if !errors.Is(err, domain.ErrLastCopy) {
+		return false
+	}
+	if allowLastCopy {
+		return true
+	}
+	groups := domain.LostCopyGroups(domain.Plan{
+		Files:     files,
+		Trash:     trashPaths(session),
+		Decisions: session.Decisions,
+		Library:   library,
+	})
+	if len(groups) == 0 {
+		return false
+	}
+	for _, group := range groups {
+		if !spaceMarkConfirms(session, group) {
+			return false
+		}
+	}
+	return true
+}
+
+// pendingLastCopies drops groups the owner's Make space mark already confirms.
+func pendingLastCopies(session domain.Session, groups [][]string) [][]string {
+	var pending [][]string
+	for _, group := range groups {
+		if spaceMarkConfirms(session, group) {
+			continue
+		}
+		pending = append(pending, group)
+	}
+	return pending
+}
+
+func spaceMarkConfirms(session domain.Session, group []string) bool {
+	if len(group) != 1 {
+		return false
+	}
+	path := group[0]
+	if _, ok := groupMembers(session)[filepath.Clean(path)]; ok {
+		return false
+	}
+	choice, ok := choiceFor(session.Decisions, path)
+	return ok && choice == domain.ChoiceDelete
+}
+
+func groupMembers(session domain.Session) map[string]struct{} {
+	members := map[string]struct{}{}
+	for _, group := range session.Exact {
+		for _, member := range group.Members() {
+			members[filepath.Clean(member.Path)] = struct{}{}
+		}
+	}
+	for _, group := range session.Similar {
+		for _, member := range group.Members() {
+			members[filepath.Clean(member.Path)] = struct{}{}
+		}
+	}
+	return members
 }

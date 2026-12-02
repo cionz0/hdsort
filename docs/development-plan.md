@@ -36,7 +36,7 @@ Status below is the source of truth for “what is next.” The session that fin
 | 28 | [prompts/28-folder-size-in-the-outline.md](../prompts/28-folder-size-in-the-outline.md) | done (`internal/app`) | Show each folder's size as human-readable kept/total |
 | 29 | [prompts/29-originals-folder.md](../prompts/29-originals-folder.md) | done (`internal/app`) | Keep a folder of originals for this scan or in the library |
 | 30 | [prompts/30-largest-files.md](../prompts/30-largest-files.md) | done (`internal/app`) | Suggest the largest files in the selected folder |
-| 31 | [prompts/31-make-space.md](../prompts/31-make-space.md) | not started | Make space: order the selected folder by age, then size, and fill the list from undated files |
+| 31 | [prompts/31-make-space.md](../prompts/31-make-space.md) | done (`internal/app`) | Make space: order the selected folder by age, then size, and fill the list from undated files |
 | 32 | [prompts/32-empty-files-and-folders.md](../prompts/32-empty-files-and-folders.md) | not started | Suggest empty files and empty folders |
 | 33 | [prompts/33-temporary-files.md](../prompts/33-temporary-files.md) | not started | Suggest temporary names such as notes~ and draft.tmp |
 | 34 | [prompts/34-files-that-do-not-open.md](../prompts/34-files-that-do-not-open.md) | not started | Report a JPEG, PNG, or GIF that does not decode |

@@ -18,12 +18,12 @@ func LastCopyGroups(session domain.Session, files []domain.FileRef, lib LibraryR
 	if err != nil {
 		return nil, err
 	}
-	return domain.LostCopyGroups(domain.Plan{
+	return pendingLastCopies(session, domain.LostCopyGroups(domain.Plan{
 		Files:     files,
 		Trash:     trashPaths(session),
 		Decisions: session.Decisions,
 		Library:   library,
-	}), nil
+	})), nil
 }
 
 // ApplyIfLastCopiesConfirmed trashes only when every last-copy group is

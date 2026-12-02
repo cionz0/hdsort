@@ -6,12 +6,18 @@ import "time"
 // Empty files still have a content ID. Hashing lives outside this package.
 type ContentID string
 
-// FileRef is one file a scan observed: path, size, modification time,
-// content ID, and whether the bytes were readable.
+// FileRef is one file a scan observed: path, size, times, content ID,
+// and whether the bytes were readable.
+// Opened is a recorded last-opened time. The zero time means there is no such record.
+// Created is a birth time. The zero time means the platform did not report one.
+// ModTime is the modification time. The zero time means it is absent.
+// A zero time is the Go zero time, not the Unix epoch.
 type FileRef struct {
 	Path      string
 	Size      int64
 	ModTime   time.Time
+	Opened    time.Time
+	Created   time.Time
 	ContentID ContentID
 	Readable  bool
 }
