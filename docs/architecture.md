@@ -99,9 +99,15 @@ sequenceDiagram
   Owner->>Window: Expand a folder
   alt The owner selects a directory
     Owner->>Window: Select the directory
-    Window-->>Owner: Trash this folder and its contents
-    Owner->>Window: Trash the folder
-    Window->>Trash: Move that one directory
+    Window-->>Owner: Trash this folder and its contents, and up to 20 largest files
+    alt The owner trashes one listed file
+      Owner->>Window: Trash
+      Window->>Trash: Move that one file
+      Window->>Scan: Scan the same folder
+    else The owner trashes the folder
+      Owner->>Window: Trash the folder
+      Window->>Trash: Move that one directory
+    end
   else The owner selects a set
     Owner->>Window: Select the set
     Window-->>Owner: Bordered columns, relative paths, sizes, and previews

@@ -65,6 +65,8 @@ sequenceDiagram
   actor Owner
   participant Window as Review window
   participant Policy as Keeper policy
+  participant Scan as Scan use case
+  participant Trash as Trash port
   Window->>Policy: Exact group
   alt A library survivor or a plain name wins
     Policy-->>Window: Keeper, delete list, reason code
@@ -74,7 +76,12 @@ sequenceDiagram
   Owner->>Window: Expand a folder
   alt The owner selects a directory
     Owner->>Window: Select the directory
-    Window-->>Owner: Trash this folder and its contents
+    Window-->>Owner: Trash this folder and its contents, and up to 20 largest files
+    opt The owner trashes one listed file
+      Owner->>Window: Trash
+      Window->>Trash: Move that one file
+      Window->>Scan: Scan the same folder
+    end
   else The owner selects a set
     Owner->>Window: Select the set
     Window-->>Owner: Bordered columns, relative paths, sizes, and previews
@@ -101,7 +108,7 @@ The recommendation the owner sees follows the rank in `docs/architecture.md`:
 
 `report_v1.pdf` and `report_final.pdf` with different bytes do not form a group. With identical bytes they do, and the version words still do not pick the keeper.
 
-The owner’s decision is stored against the file id. Open does not record a decision: it hands the copy’s cleaned absolute path to the default application. Keep, Delete, and Skip are radios. The selected radio is the recorded decision, or the suggestion when none is recorded. Showing the suggestion does not record it. Apply and Dry run record that shown Keep or Delete, and clicking a radio that is already selected records that same choice. A tie leaves them clear and records nothing until the owner selects one. The path on a decision is the absolute path; the window draws that path relative to the scan root and draws the size in B, KB, MB, or GB. The left pane is an outline: the disclosure expands a directory, and the directory’s name selects it. Beside the name, the directory shows its kept size and its total size in the same human-readable form as a file, such as `15 B/23 B`. The kept size is the readable files the scan kept under that directory. The total size is every regular file on disk there, including system metadata that is not listed. A symlink is in neither size. Selecting a directory offers to trash that folder and everything inside it, and it offers "Keep for this scan", "Remember as originals", and "Stop keeping this folder". Trash calls Trash once and is not UC-4. It does not run the last-copy check and it does not write the library. A directory outside the scan root is refused. A kept originals folder, a directory inside one, and a directory that contains one are refused, and the tree stays in place. Selecting a set does not trash anything. Skip on a set records skip for every member. Applying the folder action records keep for every matching exact member in that folder and delete for members of those groups in other folders. It does not decide a similar group, and it does not decide an exact group of a different type.
+The owner’s decision is stored against the file id. Open does not record a decision: it hands the copy’s cleaned absolute path to the default application. Keep, Delete, and Skip are radios. The selected radio is the recorded decision, or the suggestion when none is recorded. Showing the suggestion does not record it. Apply and Dry run record that shown Keep or Delete, and clicking a radio that is already selected records that same choice. A tie leaves them clear and records nothing until the owner selects one. The path on a decision is the absolute path; the window draws that path relative to the scan root and draws the size in B, KB, MB, or GB. The left pane is an outline: the disclosure expands a directory, and the directory’s name selects it. Beside the name, the directory shows its kept size and its total size in the same human-readable form as a file, such as `15 B/23 B`. The kept size is the readable files the scan kept under that directory. The total size is every regular file on disk there, including system metadata that is not listed. A symlink is in neither size. Selecting a directory offers to trash that folder and everything inside it, and it offers "Keep for this scan", "Remember as originals", and "Stop keeping this folder". Trash on the directory calls Trash once and is not UC-4. It does not run the last-copy check, it does not write the library, and it does not scan again. A directory outside the scan root is refused. A kept originals folder, a directory inside one, and a directory that contains one are refused, and the tree stays in place. The same pane lists up to 20 readable files under that directory, including nested files, largest first. A tie breaks by cleaned path. Each row shows the path relative to the scan root, the human-readable size, and Trash. A file of size 0, a file inside a kept originals folder, and a member of an exact or similar group are left out. Trash on one listed file moves that file and does not write the library. It is not Apply. On success the window scans the same folder again. Selecting a set does not trash anything. Skip on a set records skip for every member. Applying the folder action records keep for every matching exact member in that folder and delete for members of those groups in other folders. It does not decide a similar group, and it does not decide an exact group of a different type.
 
 When the scan root has a synced-folder path segment (`CloudStorage`, `Mobile Documents`, `Dropbox`, or `Google Drive`), the window shows the banner from `docs/architecture.md` before the owner confirms a delete.
 
