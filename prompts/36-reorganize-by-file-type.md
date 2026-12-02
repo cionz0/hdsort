@@ -1,12 +1,12 @@
-# Prompt 35 — Reorganize the selected folder by file type
+# Prompt 36 — Reorganize the selected folder by file type
 
-Read `docs/adr/0005-layout-proposals-stay-inside-the-scan-root.md`, `docs/use-cases.md` (UC-5), `internal/domain/layout.go`, and `prompts/34-files-that-do-not-open.md`.
+Read `docs/adr/0005-layout-proposals-stay-inside-the-scan-root.md`, `docs/use-cases.md` (UC-5), `internal/domain/layout.go`, and `prompts/35-files-that-do-not-open.md`.
 
-Prompt 34 is already in effect. `DefaultLayout` proposes no moves. A move is a `LayoutMove` inside the scan root, and Apply runs it only after `Confirmed` is set. ADR-0005 says a strategy other than the default needs its own ADR.
+Prompt 35 is already in effect. `DefaultLayout` proposes no moves. A move is a `LayoutMove` inside the scan root, and Apply runs it only after `Confirmed` is set. ADR-0005 says a strategy other than the default needs its own ADR. Deletion waits for Apply.
 
 ## Outcome
 
-Add that ADR. `DefaultLayout` still returns no moves. The owner asks, for the selected directory, for a by-type arrangement of the readable files under it. The proposal list replaces nothing until the owner confirms one move. Apply then runs the confirmed moves and no others.
+Add that ADR. `DefaultLayout` still returns no moves. The owner asks, for the selected directory, for a by-type arrangement of the readable files under it. The proposal list replaces nothing until the owner confirms one move. Apply then runs the confirmed moves and no others. This prompt does not trash files.
 
 The destination directory is directly under the scan root. The extension is compared without regard to case.
 

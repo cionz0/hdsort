@@ -50,7 +50,7 @@ The binary talks only to folders on that computer. It is not a cloud service.
 
 ## Status
 
-Prompt 32 is next. Prompts 01 through 31 are done. The notes under [Later ideas](#later-ideas) are not prompts and are not the next session.
+Prompt 32 (folder trash waits for Apply) is next. Prompts 01 through 31 are done. The notes under [Later ideas](#later-ideas) are not prompts and are not the next session.
 
 ## Later ideas
 
