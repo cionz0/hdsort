@@ -1,6 +1,7 @@
 package app
 
 import (
+	"io/fs"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -16,6 +17,13 @@ type OutlineNode struct {
 	Depth     int
 	Directory bool
 	RowKey    string
+	Kept      int64
+	Total     int64
+}
+
+// FolderSizeLabel is the human-readable kept/total size drawn beside a directory.
+func FolderSizeLabel(kept, total int64) string {
+	return FormatSize(kept) + "/" + FormatSize(total)
 }
 
 // DirectoryName is the label the outline draws for a folder. Inside the
@@ -45,7 +53,10 @@ type outlineDir struct {
 // Outline returns the visible nodes. expanded holds the cleaned absolute
 // paths of directories the owner has opened. A missing path is collapsed.
 // The scan root is always the first place a set inside it can hang from.
-func Outline(root string, rows []FolderRow, expanded []string) []OutlineNode {
+// A directory that contains a kept file is included even when it has no set.
+// totals maps a directory to the size of every regular file on disk under it.
+// A symlink is absent from both sums.
+func Outline(root string, rows []FolderRow, files []domain.FileRef, totals map[string]int64, expanded []string) []OutlineNode {
 	root = filepath.Clean(root)
 	open := map[string]bool{}
 	for _, path := range expanded {
@@ -69,6 +80,15 @@ func Outline(root string, rows []FolderRow, expanded []string) []OutlineNode {
 		}
 		node.sets = append(node.sets, row)
 	}
+	for _, file := range files {
+		if !file.Readable {
+			continue
+		}
+		folder := filepath.Dir(filepath.Clean(file.Path))
+		if folder == root || domain.PathInside(root, folder) {
+			top.add(root, folder)
+		}
+	}
 	dirs := append([]*outlineDir{top}, outside...)
 	sort.Slice(dirs, func(i, j int) bool {
 		if dirs[i].name != dirs[j].name {
@@ -76,11 +96,89 @@ func Outline(root string, rows []FolderRow, expanded []string) []OutlineNode {
 		}
 		return dirs[i].path < dirs[j].path
 	})
+	kept := keptTotals(root, files, outside)
 	var nodes []OutlineNode
 	for _, dir := range dirs {
-		dir.walk(0, open, &nodes)
+		dir.walk(0, open, kept, totals, &nodes)
 	}
 	return nodes
+}
+
+// FolderTotals sums every regular file under each root into that directory
+// and its ancestors inside the same root. System metadata is included.
+// A symlink is not counted and is not followed.
+func FolderTotals(roots ...string) map[string]int64 {
+	totals := map[string]int64{}
+	for _, root := range roots {
+		root = filepath.Clean(root)
+		_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d == nil {
+				return nil
+			}
+			path = filepath.Clean(path)
+			if d.Type()&fs.ModeSymlink != 0 {
+				if d.IsDir() {
+					return fs.SkipDir
+				}
+				return nil
+			}
+			if d.IsDir() {
+				if _, ok := totals[path]; !ok {
+					totals[path] = 0
+				}
+				return nil
+			}
+			if !d.Type().IsRegular() {
+				return nil
+			}
+			info, err := d.Info()
+			if err != nil {
+				return nil
+			}
+			addAncestors(totals, root, path, info.Size())
+			return nil
+		})
+	}
+	return totals
+}
+
+func keptTotals(root string, files []domain.FileRef, outside []*outlineDir) map[string]int64 {
+	kept := map[string]int64{}
+	stops := []string{filepath.Clean(root)}
+	for _, dir := range outside {
+		stops = append(stops, dir.path)
+	}
+	for _, file := range files {
+		if !file.Readable {
+			continue
+		}
+		for _, stop := range stops {
+			if stop != filepath.Clean(root) && domain.PathInside(root, stop) {
+				continue
+			}
+			if domain.PathInside(stop, file.Path) {
+				addAncestors(kept, stop, file.Path, file.Size)
+			}
+		}
+	}
+	return kept
+}
+
+func addAncestors(sums map[string]int64, stop, file string, size int64) {
+	stop = filepath.Clean(stop)
+	dir := filepath.Dir(filepath.Clean(file))
+	for {
+		if dir == stop || domain.PathInside(stop, dir) {
+			sums[dir] += size
+		}
+		if dir == stop || dir == filepath.Dir(dir) {
+			break
+		}
+		if dir != stop && !domain.PathInside(stop, dir) {
+			break
+		}
+		dir = filepath.Dir(dir)
+	}
 }
 
 func (d *outlineDir) add(root, folder string) *outlineDir {
@@ -123,12 +221,14 @@ type outlineSibling struct {
 	row  *FolderRow
 }
 
-func (d *outlineDir) walk(depth int, open map[string]bool, nodes *[]OutlineNode) {
+func (d *outlineDir) walk(depth int, open map[string]bool, kept, totals map[string]int64, nodes *[]OutlineNode) {
 	*nodes = append(*nodes, OutlineNode{
 		Path:      d.path,
 		Name:      d.name,
 		Depth:     depth,
 		Directory: true,
+		Kept:      kept[d.path],
+		Total:     totals[d.path],
 	})
 	if !open[d.path] {
 		return
@@ -157,7 +257,7 @@ func (d *outlineDir) walk(depth int, open map[string]bool, nodes *[]OutlineNode)
 	})
 	for _, kid := range kids {
 		if kid.dir != nil {
-			kid.dir.walk(depth+1, open, nodes)
+			kid.dir.walk(depth+1, open, kept, totals, nodes)
 			continue
 		}
 		*nodes = append(*nodes, OutlineNode{

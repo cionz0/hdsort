@@ -17,7 +17,7 @@ func TestAcceptance_OutlineUsesOneNamePerLevel(t *testing.T) {
 		{Key: "b-set", Folder: b, Title: "photo.jpg", Kind: app.RowExact},
 		{Key: "c-set", Folder: c, Title: "notes.txt", Kind: app.RowExact},
 	}
-	nodes := app.Outline(root, rows, []string{root, a, b, c})
+	nodes := app.Outline(root, rows, nil, nil, []string{root, a, b, c})
 	wantNames := []string{filepath.Base(root), "a", "b", "photo.jpg", "c", "notes.txt"}
 	wantDepth := []int{0, 1, 2, 3, 2, 3}
 	if len(nodes) != len(wantNames) {
@@ -43,11 +43,11 @@ func TestAcceptance_CollapsedDirectoryHidesItsContents(t *testing.T) {
 		{Key: "b-set", Folder: b, Title: "photo.jpg"},
 		{Key: "c-set", Folder: c, Title: "notes.txt"},
 	}
-	closed := app.Outline(root, rows, []string{root})
+	closed := app.Outline(root, rows, nil, nil, []string{root})
 	if got := outlineNames(closed); len(got) != 2 || got[0] != filepath.Base(root) || got[1] != "a" {
 		t.Fatalf("collapsed = %v", got)
 	}
-	opened := app.Outline(root, rows, []string{root, a})
+	opened := app.Outline(root, rows, nil, nil, []string{root, a})
 	if got := outlineNames(opened); len(got) != 4 || got[2] != "b" || got[3] != "c" {
 		t.Fatalf("a expanded = %v", got)
 	}
@@ -64,7 +64,7 @@ func TestAcceptance_IntermediateFoldersStayInTheOutline(t *testing.T) {
 	b := filepath.Join(a, "b")
 	c := filepath.Join(b, "c")
 	rows := []app.FolderRow{{Key: "deep", Folder: c, Title: "photo.jpg"}}
-	nodes := app.Outline(root, rows, []string{root, a, b, c})
+	nodes := app.Outline(root, rows, nil, nil, []string{root, a, b, c})
 	got := outlineNames(nodes)
 	for _, name := range []string{"a", "b", "c", "photo.jpg"} {
 		if !containsName(got, name) {
@@ -77,7 +77,7 @@ func TestAcceptance_FolderOutsideTheRootStaysOneNode(t *testing.T) {
 	root := t.TempDir()
 	outside := t.TempDir()
 	rows := []app.FolderRow{{Key: "lib", Folder: outside, Title: "lib.jpg"}}
-	nodes := app.Outline(root, rows, []string{root, outside})
+	nodes := app.Outline(root, rows, nil, nil, []string{root, outside})
 	var found bool
 	for _, node := range nodes {
 		if node.Directory && node.Name == filepath.Clean(outside) {

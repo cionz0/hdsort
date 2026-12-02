@@ -103,6 +103,7 @@ type ui struct {
 	review       app.ReviewModel
 	session      domain.Session
 	files        []domain.FileRef
+	totals       map[string]int64
 	selected     string
 	selectedDir  string
 	expanded     map[string]bool
@@ -169,6 +170,8 @@ func (u *ui) layout(gtx layout.Context) layout.Dimensions {
 		}
 	}
 	rows := append([]app.FolderRow(nil), u.board.Rows...)
+	files := append([]domain.FileRef(nil), u.files...)
+	totals := copyTotals(u.totals)
 	note, banner, selected, selectedDir, root := u.note, u.review.Banner, u.selected, u.selectedDir, u.root
 	trashBusy := u.applying != ""
 	warnings := cloneGroups(u.warnings)
@@ -206,7 +209,7 @@ func (u *ui) layout(gtx layout.Context) layout.Dimensions {
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return u.body(gtx, rows, note, banner, selected, selectedDir, root, scanned, trashBusy, warnings, confirmed)
+				return u.body(gtx, rows, files, totals, note, banner, selected, selectedDir, root, scanned, trashBusy, warnings, confirmed)
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
@@ -327,7 +330,7 @@ func (u *ui) rowButtons(key string) *rowButtons {
 	return b
 }
 
-func (u *ui) body(gtx layout.Context, rows []app.FolderRow, note, banner, selected, selectedDir, root string, scanned, trashBusy bool, warnings, confirmed [][]string) layout.Dimensions {
+func (u *ui) body(gtx layout.Context, rows []app.FolderRow, files []domain.FileRef, totals map[string]int64, note, banner, selected, selectedDir, root string, scanned, trashBusy bool, warnings, confirmed [][]string) layout.Dimensions {
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			if note == "" {
@@ -344,7 +347,7 @@ func (u *ui) body(gtx layout.Context, rows []app.FolderRow, note, banner, select
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{}.Layout(gtx,
 				layout.Flexed(0.8, func(gtx layout.Context) layout.Dimensions {
-					return u.folderList(gtx, rows, selected, selectedDir, root, warnings, confirmed)
+					return u.folderList(gtx, rows, files, totals, selected, selectedDir, root, warnings, confirmed)
 				}),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 				layout.Rigid(u.vline),
@@ -369,7 +372,7 @@ func (u *ui) vline(gtx layout.Context) layout.Dimensions {
 	return layout.Dimensions{Size: image.Pt(w, h)}
 }
 
-func (u *ui) folderList(gtx layout.Context, rows []app.FolderRow, selected, selectedDir, root string, warnings, confirmed [][]string) layout.Dimensions {
+func (u *ui) folderList(gtx layout.Context, rows []app.FolderRow, files []domain.FileRef, totals map[string]int64, selected, selectedDir, root string, warnings, confirmed [][]string) layout.Dimensions {
 	if root == "" {
 		return material.Body2(u.th, "Choose a folder and start a scan.").Layout(gtx)
 	}
@@ -381,7 +384,7 @@ func (u *ui) folderList(gtx layout.Context, rows []app.FolderRow, selected, sele
 		}
 	}
 	u.mu.Unlock()
-	nodes := app.Outline(root, rows, expanded)
+	nodes := app.Outline(root, rows, files, totals, expanded)
 	open := map[string]bool{}
 	for _, path := range expanded {
 		open[filepath.Clean(path)] = true
@@ -419,7 +422,17 @@ func (u *ui) folderList(gtx layout.Context, rows []app.FolderRow, selected, sele
 					}),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(4)}.Layout),
 					layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-						return b.name.Layout(gtx, material.Body1(u.th, name).Layout)
+						return b.name.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+							return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+								layout.Rigid(material.Body1(u.th, name).Layout),
+								layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
+								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+									size := material.Body2(u.th, app.FolderSizeLabel(node.Kept, node.Total))
+									size.Color = u.palette.Secondary
+									return size.Layout(gtx)
+								}),
+							)
+						})
 					}),
 				)
 			})
@@ -693,6 +706,7 @@ func (u *ui) begin() {
 	u.review = app.ReviewModel{}
 	u.session = domain.Session{}
 	u.files = nil
+	u.totals = nil
 	u.selected = ""
 	u.selectedDir = ""
 	u.expanded = map[string]bool{filepath.Clean(root): true}
@@ -735,6 +749,7 @@ func (u *ui) scan(root string, exactOnly bool) {
 	u.files = result.Files
 	u.review = app.Review(result.Session, entries)
 	u.board.UseReview(u.review)
+	u.totals = app.FolderTotals(outlineRoots(root, u.board.Rows)...)
 	if len(u.board.Rows) > 0 {
 		u.selected = u.board.Rows[0].Key
 	}
@@ -1157,6 +1172,28 @@ func rowCovers(row app.FolderRow, group []string) bool {
 // The caller holds u.mu.
 func (u *ui) dropLastCopy(path string) {
 	u.confirmed = app.WithoutLastCopy(u.confirmed, path)
+}
+
+func outlineRoots(root string, rows []app.FolderRow) []string {
+	roots := []string{root}
+	seen := map[string]bool{filepath.Clean(root): true}
+	for _, row := range rows {
+		folder := filepath.Clean(row.Folder)
+		if folder == "" || seen[folder] || domain.PathInside(root, folder) {
+			continue
+		}
+		seen[folder] = true
+		roots = append(roots, folder)
+	}
+	return roots
+}
+
+func copyTotals(totals map[string]int64) map[string]int64 {
+	out := make(map[string]int64, len(totals))
+	for path, size := range totals {
+		out[path] = size
+	}
+	return out
 }
 
 func cloneGroups(groups [][]string) [][]string {
