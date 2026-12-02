@@ -2,7 +2,7 @@
 
 Read `docs/use-cases.md` (UC-2), `prompts/25-ignore-system-metadata.md`, and `prompts/32-empty-files-and-folders.md`.
 
-Prompt 32 is already in effect. Editor leftovers stay in the walk. Prompt 25 names `notes~`, `.notes.swp`, and `dist` as names that are still hashed. The selected directory's compare pane suggests large, old, and empty files.
+Prompt 32 is already in effect. Editor leftovers stay in the walk. Prompt 25 names `notes~`, `.notes.swp`, and `dist` as names that are still hashed. The selected directory's compare pane shows the Make space list and suggests empty files and empty folders.
 
 ## Outcome
 

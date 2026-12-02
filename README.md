@@ -50,7 +50,7 @@ The binary talks only to folders on that computer. It is not a cloud service.
 
 ## Status
 
-Prompt 31 is next. Prompts 01 through 30 are done. The notes under [Later ideas](#later-ideas) are not prompts and are not the next session.
+Prompt 31 (Make space) is next. Prompts 01 through 30 are done. The notes under [Later ideas](#later-ideas) are not prompts and are not the next session.
 
 ## Later ideas
 
