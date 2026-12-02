@@ -81,7 +81,7 @@ func apply(session domain.Session, files []domain.FileRef, lib LibraryRepository
 	if err != nil {
 		return session, err
 	}
-	for _, path := range plan.report.Trash {
+	for _, path := range outermostTrash(plan.report.Trash) {
 		if err := trash.Trash(path); err != nil {
 			return session, err
 		}
@@ -222,6 +222,9 @@ func survivorsOf(session domain.Session, files []domain.FileRef, moves []domain.
 		if choice, ok := choiceFor(session.Decisions, path); ok && (choice == domain.ChoiceDelete || choice == domain.ChoiceSkip) {
 			return
 		}
+		if insideMarkedFolder(session, path) {
+			return
+		}
 		key := filepath.Clean(path)
 		if _, ok := seenPath[key]; ok {
 			return
@@ -330,7 +333,7 @@ func spaceMarkAllowsLastCopy(err error, allowLastCopy bool, session domain.Sessi
 		return false
 	}
 	for _, group := range groups {
-		if !spaceMarkConfirms(session, group) {
+		if !spaceMarkConfirms(session, group) && !folderMarkConfirms(session, group) {
 			return false
 		}
 	}
@@ -341,7 +344,7 @@ func spaceMarkAllowsLastCopy(err error, allowLastCopy bool, session domain.Sessi
 func pendingLastCopies(session domain.Session, groups [][]string) [][]string {
 	var pending [][]string
 	for _, group := range groups {
-		if spaceMarkConfirms(session, group) {
+		if spaceMarkConfirms(session, group) || folderMarkConfirms(session, group) {
 			continue
 		}
 		pending = append(pending, group)
@@ -374,4 +377,58 @@ func groupMembers(session domain.Session) map[string]struct{} {
 		}
 	}
 	return members
+}
+
+func folderMarkConfirms(session domain.Session, group []string) bool {
+	if len(group) == 0 {
+		return false
+	}
+	for _, path := range group {
+		if !insideMarkedFolder(session, path) {
+			return false
+		}
+	}
+	return true
+}
+
+func insideMarkedFolder(session domain.Session, path string) bool {
+	path = filepath.Clean(path)
+	for _, decision := range session.Decisions {
+		if decision.Choice != domain.ChoiceDelete {
+			continue
+		}
+		folder := filepath.Clean(decision.Path)
+		if folder == path {
+			continue
+		}
+		if domain.PathInside(folder, path) {
+			return true
+		}
+	}
+	return false
+}
+
+func outermostTrash(paths []string) []string {
+	var out []string
+	for _, path := range paths {
+		if insideAnotherTrash(path, paths) {
+			continue
+		}
+		out = append(out, path)
+	}
+	return out
+}
+
+func insideAnotherTrash(path string, paths []string) bool {
+	path = filepath.Clean(path)
+	for _, other := range paths {
+		other = filepath.Clean(other)
+		if other == path {
+			continue
+		}
+		if domain.PathInside(other, path) {
+			return true
+		}
+	}
+	return false
 }

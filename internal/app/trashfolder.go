@@ -59,6 +59,28 @@ func originalsBlock(folder string, kept []string) bool {
 	return false
 }
 
+// MarkFolder records a delete decision for folder. The directory stays on disk until Apply.
+// A second click uses UnmarkFolder. kept lists remembered originals folders that are not on the session.
+func MarkFolder(session domain.Session, folder string, kept []string) (domain.Session, error) {
+	if session.Status() != domain.StatusOpen {
+		return session, domain.ErrSessionNotOpen
+	}
+	folder = filepath.Clean(folder)
+	if !domain.PathInside(session.Root, folder) {
+		return session, fmt.Errorf("%w: %s", ErrFolderOutsideRoot, folder)
+	}
+	blocked := append(append([]string(nil), session.Originals...), kept...)
+	if originalsBlock(folder, blocked) {
+		return session, fmt.Errorf("%w: %s", ErrOriginalsFolder, folder)
+	}
+	return domain.RecordDecision(session, folder, domain.ChoiceDelete)
+}
+
+// UnmarkFolder removes the delete decision for folder.
+func UnmarkFolder(session domain.Session, folder string) (domain.Session, error) {
+	return domain.ClearDecision(session, folder)
+}
+
 // DropTrashed removes members that lie inside folder. A set with none left
 // is dropped. A set that still has a member is filed under the first
 // remaining member's directory.

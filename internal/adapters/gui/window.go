@@ -882,7 +882,7 @@ func (u *ui) folderPane(gtx layout.Context, root, folder string, files []domain.
 		u.spaceOrder.Value = app.OrderDefault
 	}
 	if u.folderTrash.Clicked(gtx) && !trashBusy {
-		u.trashFolder(folder)
+		u.toggleFolder(folder)
 	}
 	if u.keepScan.Clicked(gtx) && !trashBusy {
 		u.keepOriginals(folder, false)
@@ -901,7 +901,10 @@ func (u *ui) folderPane(gtx layout.Context, root, folder string, files []domain.
 			if trashBusy {
 				gtx = gtx.Disabled()
 			}
-			return u.accentButton(&u.folderTrash, app.FolderTrashLabel(name))(gtx)
+			if decisionIsDelete(decisions, folder) {
+				return u.accentButton(&u.folderTrash, app.FolderTrashLabel(name))(gtx)
+			}
+			return u.quietButton(&u.folderTrash, app.FolderTrashLabel(name))(gtx)
 		}),
 		layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 		layout.Rigid(u.quietButton(&u.keepScan, "Keep for this scan")),
@@ -1125,45 +1128,30 @@ func (u *ui) reprotect() error {
 	return nil
 }
 
-func (u *ui) trashFolder(folder string) {
+func (u *ui) toggleFolder(folder string) {
 	u.mu.Lock()
-	if u.applying != "" || u.applyBusy {
+	if u.applying != "" || u.applyBusy || u.scanning {
 		u.mu.Unlock()
 		return
 	}
-	u.applying = folder
-	session := u.session
-	remembered, err := u.deps.Library.Originals()
+	var (
+		next domain.Session
+		err  error
+	)
+	if decisionIsDelete(u.session.Decisions, folder) {
+		next, err = app.UnmarkFolder(u.session, folder)
+	} else {
+		next, err = app.MarkFolder(u.session, folder, u.remembered)
+	}
 	if err != nil {
-		u.applying = ""
 		u.note = err.Error()
 		u.mu.Unlock()
 		u.win.Invalidate()
 		return
 	}
-	session.Originals = append(append([]string(nil), session.Originals...), remembered...)
+	u.session = next
 	u.mu.Unlock()
 	u.win.Invalidate()
-	go func() {
-		next, err := app.TrashFolder(session, folder, u.deps.Trash)
-		u.mu.Lock()
-		u.applying = ""
-		if err != nil {
-			u.note = err.Error()
-		} else {
-			u.session = next
-			u.board.Rows = app.DropTrashed(u.board.Rows, folder)
-			if domain.PathInside(folder, u.selectedDir) {
-				u.selectedDir = ""
-			}
-			if rowByKey(u.board.Rows, u.selected) == nil {
-				u.selected = ""
-			}
-			u.note = ""
-		}
-		u.mu.Unlock()
-		u.win.Invalidate()
-	}()
 }
 
 func (u *ui) outlineButtons(key string) *outlineButtons {

@@ -15,10 +15,14 @@ The directory must be the scan root or inside it. A directory outside the scan r
 
 This action is not Apply. It does not run the session plan and does not apply the last-copy check. The session stays open. The library is not written. The next scan's reconcile marks a missing path stale. Decisions whose path is inside the trashed directory are dropped. A decision outside it remains.
 
-The accent fills this button as well as Apply and the exact-folder action.
+The accent fills this button while the folder is marked, as well as Apply and the exact-folder action.
+
+## Amendment
+
+On 2026-12-02 the button stopped calling Trash. It records a delete decision for the directory. A second click clears that decision. Apply calls the Trash port once with the directory and does not also trash a file path inside it. A path inside the marked directory does not raise the last-copy question again. The refusals are unchanged.
 
 ## Consequences
 
-- ADR-0004 stays Accepted. Apply is unchanged.
+- ADR-0004 stays Accepted. Apply moves a marked directory. The button click does not.
 - A unique file inside the selected directory is trashed with the directory.
 - Undo is putting the folder back from Trash while the operating system still holds it.
