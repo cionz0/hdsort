@@ -143,12 +143,13 @@ func (SimilarGroup) SetRecommendation(Recommendation) error {
 
 // GroupExact returns one exact group for each content ID shared by two or
 // more readable files, in the order those IDs first appear. A content ID
-// that appears once is omitted. An empty content ID is not a group.
+// that appears once is omitted. An empty content ID is not a group. A file
+// whose size is 0 keeps its content ID and is not a member.
 func GroupExact(files []FileRef) ([]ExactGroup, error) {
 	var order []ContentID
 	buckets := make(map[ContentID][]FileRef)
 	for _, file := range files {
-		if !file.Readable || file.ContentID == "" {
+		if !file.Readable || file.ContentID == "" || file.Size == 0 {
 			continue
 		}
 		if _, ok := buckets[file.ContentID]; !ok {

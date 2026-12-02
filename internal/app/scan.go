@@ -146,9 +146,9 @@ func Scan(root, dataDir string, walk Walker, files FileReader, id Identifier, si
 	}
 	for _, ref := range refs {
 		outcome := OutcomeUnique
-		if ref.ContentID != "" && counts[ref.ContentID] >= 2 {
+		if ref.Size > 0 && ref.ContentID != "" && counts[ref.ContentID] >= 2 {
 			outcome = OutcomeExact
-		} else if !exactOnly {
+		} else if ref.Size > 0 && !exactOnly {
 			outcome = OutcomeWaiting
 		}
 		emit(ProgressEvent{Kind: EventProcessed, Path: ref.Path, Size: ref.Size, Outcome: outcome})
@@ -164,7 +164,7 @@ func Scan(root, dataDir string, walk Walker, files FileReader, id Identifier, si
 	if !exactOnly {
 		total := 0
 		for _, ref := range refs {
-			if ref.Readable && ref.ContentID != "" && counts[ref.ContentID] == 1 {
+			if ref.Readable && ref.ContentID != "" && ref.Size > 0 && counts[ref.ContentID] == 1 {
 				total++
 			}
 		}

@@ -43,7 +43,8 @@ type finger struct {
 
 // Similar returns connected components of files that are close and not
 // byte-identical. A file that shares its content ID with another file is
-// omitted. The groups have no delete recommendation.
+// omitted. A file whose size is 0 is omitted. The groups have no delete
+// recommendation.
 func (s Strategy) Similar(files []domain.FileRef, source app.FileReader) ([]domain.SimilarGroup, error) {
 	return s.SimilarReporting(files, source, nil)
 }
@@ -58,7 +59,7 @@ func (Strategy) SimilarReporting(files []domain.FileRef, source app.FileReader, 
 	}
 	var candidates []domain.FileRef
 	for _, file := range files {
-		if !file.Readable || file.ContentID == "" || counts[file.ContentID] != 1 {
+		if !file.Readable || file.ContentID == "" || file.Size == 0 || counts[file.ContentID] != 1 {
 			continue
 		}
 		candidates = append(candidates, file)

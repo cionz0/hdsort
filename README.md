@@ -50,7 +50,7 @@ The binary talks only to folders on that computer. It is not a cloud service.
 
 ## Status
 
-Prompt 26 is next. Prompts 01 through 25 are done. The notes under [Later ideas](#later-ideas) are not prompts and are not the next session.
+Prompt 27 is next. Prompts 01 through 26 are done. The notes under [Later ideas](#later-ideas) are not prompts and are not the next session.
 
 ## Later ideas
 

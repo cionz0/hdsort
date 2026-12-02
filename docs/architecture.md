@@ -137,7 +137,7 @@ A role is the system color when the operating system provides it, including its 
 | --- | --- |
 | Content ID | BLAKE3 of the full file bytes. Empty files have a content ID. |
 | File ref | Path, size, modification time, content ID, and whether the file was readable. |
-| Exact group | Two or more file refs with the same content ID. |
+| Exact group | Two or more file refs with the same content ID and a size greater than 0. A file of size 0 keeps its content ID and is not a member. |
 | Similar group | Two or more file refs that a cited similarity strategy matched and whose content IDs differ. No delete recommendation. |
 | Library entry | A survivor: content ID, current path, size, modification time, indexed time, and whether it is stale. A stale entry is not a survivor. |
 | Recommendation | Optional. Keeper path, paths suggested for Trash, and one reason code. |
@@ -227,11 +227,11 @@ Refresh keeps the content ID and the path, and writes the file's current size, m
 
 ## Similarity
 
-Similarity is a second Strategy, invoked after exact grouping (ADR-0003, ADR-0010). A file that shares a content ID with another file in the scan is exact only and is not passed in.
+Similarity is a second Strategy, invoked after exact grouping (ADR-0003, ADR-0010). A file that shares a content ID with another file in the scan is exact only and is not passed in. A file of size 0 is not passed in either.
 
 ```mermaid
 flowchart TD
-  files[Files that are not exact duplicates]
+  files[Files that are not exact duplicates and whose size is greater than 0]
   kind{Extension}
   image[64-bit average hash]
   text[64-bit simhash]

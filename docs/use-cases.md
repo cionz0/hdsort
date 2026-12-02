@@ -27,7 +27,7 @@ flowchart LR
 
 ## UC-1 Scan a folder
 
-The owner points hdsort at a folder. hdsort inventories the readable files, assigns content IDs, groups the files that share an ID, and opens a session. A content ID that appears once is not a group.
+The owner points hdsort at a folder. hdsort inventories the readable files, assigns content IDs, groups the files that share an ID, and opens a session. A content ID that appears once is not a group. A file of size 0 keeps its content ID and is not a member of an exact group or a similar group.
 
 The walk does not follow symlinks, does not hash dataless placeholders, and skips `.git`, `node_modules`, and the hdsort data directory. It also skips system metadata, comparing the base name without regard to case and neither hashing it nor listing it as skipped: `.DS_Store`, `.localized`, `Icon` followed by a carriage return, a name that begins with `._`, `.com.apple.timemachine.donotpresent`, `Thumbs.db`, `ehthumbs.db`, `ehthumbs_vista.db`, `desktop.ini`, `.directory`, and the directories `__MACOSX`, `.Spotlight-V100`, `.fseventsd`, `.Trashes`, `.Trash`, `.Trash-` followed by digits only, `.TemporaryItems`, `.DocumentRevisions-V100`, `.apdisk`, `$RECYCLE.BIN`, and `System Volume Information`. Each symlink is listed on the session with the reason symlink and its destination. Dataless placeholders are listed too, so the owner can see that those paths were not compared.
 
@@ -44,7 +44,7 @@ sequenceDiagram
   Disk-->>Scan: Readable files except system metadata, plus symlinks and skipped placeholders
   Scan->>Hash: Content ID for each readable file
   Hash-->>Scan: Content IDs
-  Note over Scan: Two or more files with one content ID form an exact group
+  Note over Scan: Two or more files with one content ID form an exact group, except a file of size 0
   alt exactOnly
     Note over Scan: The similarity strategy is not called
   else Default
@@ -54,7 +54,7 @@ sequenceDiagram
   Note over Window: Expandable folder outline. The scan root starts expanded. A unique file is not listed.
 ```
 
-Two readable files with the same bytes produce the same content ID, including two empty files. Two files that share a size and share the first and last 64 KiB but differ in the middle produce different content IDs. With exact-only off, near-duplicates continue into UC-3. With exact-only on, those near-duplicates stay ungrouped.
+Two readable files with the same bytes produce the same content ID. Two empty files share that ID and stay out of every group. Two files that share a size and share the first and last 64 KiB but differ in the middle produce different content IDs. With exact-only off, near-duplicates continue into UC-3. With exact-only on, those near-duplicates stay ungrouped.
 
 ## UC-2 Review exact duplicates
 
