@@ -87,6 +87,9 @@ type ui struct {
 	rows                    map[string]*rowButtons
 	outline                 map[string]*outlineButtons
 	folderTrash             widget.Clickable
+	keepScan                widget.Clickable
+	rememberOriginals       widget.Clickable
+	stopOriginals           widget.Clickable
 
 	mu           sync.Mutex
 	root         string
@@ -738,6 +741,10 @@ func (u *ui) scan(root string, exactOnly bool) {
 	ranked, merr := app.Match(result.Files, u.deps.Library)
 	if merr != nil {
 		u.note = merr.Error()
+	} else if remembered, oerr := u.deps.Library.Originals(); oerr != nil {
+		u.note = oerr.Error()
+	} else if ranked, merr = app.ProtectOriginals(ranked, append(remembered, result.Session.Originals...)); merr != nil {
+		u.note = merr.Error()
 	} else {
 		result.Session.Exact = ranked
 	}
@@ -847,6 +854,15 @@ func (u *ui) folderPane(gtx layout.Context, root, folder string, trashBusy bool)
 	if u.folderTrash.Clicked(gtx) && !trashBusy {
 		u.trashFolder(folder)
 	}
+	if u.keepScan.Clicked(gtx) && !trashBusy {
+		u.keepOriginals(folder, false)
+	}
+	if u.rememberOriginals.Clicked(gtx) && !trashBusy {
+		u.keepOriginals(folder, true)
+	}
+	if u.stopOriginals.Clicked(gtx) && !trashBusy {
+		u.clearOriginals(folder)
+	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(material.H6(u.th, name).Layout),
 		layout.Rigid(u.hint("Trash this folder and everything inside it.")),
@@ -857,7 +873,88 @@ func (u *ui) folderPane(gtx layout.Context, root, folder string, trashBusy bool)
 			}
 			return u.accentButton(&u.folderTrash, app.FolderTrashLabel(name))(gtx)
 		}),
+		layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
+		layout.Rigid(u.quietButton(&u.keepScan, "Keep for this scan")),
+		layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
+		layout.Rigid(u.quietButton(&u.rememberOriginals, "Remember as originals")),
+		layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
+		layout.Rigid(u.quietButton(&u.stopOriginals, "Stop keeping this folder")),
 	)
+}
+
+func (u *ui) keepOriginals(folder string, remember bool) {
+	u.mu.Lock()
+	if remember {
+		if err := u.deps.Library.RememberOriginal(folder); err != nil {
+			u.note = err.Error()
+			u.mu.Unlock()
+			u.win.Invalidate()
+			return
+		}
+	} else {
+		next, err := app.KeepForThisScan(u.session, folder)
+		if err != nil {
+			u.note = err.Error()
+			u.mu.Unlock()
+			u.win.Invalidate()
+			return
+		}
+		u.session = next
+	}
+	err := u.reprotect()
+	if err != nil {
+		u.note = err.Error()
+	}
+	u.mu.Unlock()
+	u.win.Invalidate()
+}
+
+func (u *ui) clearOriginals(folder string) {
+	u.mu.Lock()
+	next, err := app.DropScanOriginal(u.session, folder)
+	if err != nil {
+		u.note = err.Error()
+		u.mu.Unlock()
+		u.win.Invalidate()
+		return
+	}
+	u.session = next
+	if err := u.deps.Library.ForgetOriginal(folder); err != nil {
+		u.note = err.Error()
+		u.mu.Unlock()
+		u.win.Invalidate()
+		return
+	}
+	if err := u.reprotect(); err != nil {
+		u.note = err.Error()
+	}
+	u.mu.Unlock()
+	u.win.Invalidate()
+}
+
+// reprotect ranks the current files again and applies kept originals folders.
+// The caller holds u.mu.
+func (u *ui) reprotect() error {
+	ranked, err := app.Match(u.files, u.deps.Library)
+	if err != nil {
+		return err
+	}
+	remembered, err := u.deps.Library.Originals()
+	if err != nil {
+		return err
+	}
+	ranked, err = app.ProtectOriginals(ranked, append(remembered, u.session.Originals...))
+	if err != nil {
+		return err
+	}
+	u.session.Exact = ranked
+	entries, err := u.deps.Library.List()
+	if err != nil {
+		return err
+	}
+	u.review = app.Review(u.session, entries)
+	u.board.UseReview(u.review)
+	return nil
 }
 
 func (u *ui) trashFolder(folder string) {
@@ -868,6 +965,15 @@ func (u *ui) trashFolder(folder string) {
 	}
 	u.applying = folder
 	session := u.session
+	remembered, err := u.deps.Library.Originals()
+	if err != nil {
+		u.applying = ""
+		u.note = err.Error()
+		u.mu.Unlock()
+		u.win.Invalidate()
+		return
+	}
+	session.Originals = append(append([]string(nil), session.Originals...), remembered...)
 	u.mu.Unlock()
 	u.win.Invalidate()
 	go func() {

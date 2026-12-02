@@ -196,6 +196,8 @@ Generated-copy rules, matched against the base name:
 
 If those three signals still tie, the recommendation is absent. The user chooses. Absence is a missing value, not a recommendation whose reason code is empty. Version-looking words are not a signal.
 
+After that rank, a kept originals folder is applied (ADR-0017). `DefaultKeeper` is not replaced. A path inside a kept folder is removed from the trash list. When one member is inside the folder and another is outside it, the keeper is a member inside the folder and the outside member is the delete suggestion. When every member is inside a kept folder, the group has no delete suggestion. "Keep for this scan" stores the cleaned absolute path on the session and a new scan drops it. "Remember as originals" stores it in the library until "Stop keeping this folder" removes it. The mark does not follow a renamed or moved directory.
+
 A plan check in the domain rejects apply when:
 
 - any trashed path has no delete decision, or

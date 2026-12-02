@@ -98,6 +98,10 @@ CREATE TABLE IF NOT EXISTS skipped (
   PRIMARY KEY (session_id, skip_no)
 );
 
+CREATE TABLE IF NOT EXISTS originals (
+  path TEXT PRIMARY KEY
+);
+
 CREATE TABLE IF NOT EXISTS session_files (
   session_id TEXT NOT NULL,
   file_id TEXT NOT NULL,
@@ -230,6 +234,40 @@ ON CONFLICT(content_id) DO UPDATE SET
 }
 
 // List returns every library row, stale entries included, ordered by path.
+// Originals returns the cleaned absolute paths remembered as originals.
+func (s *Store) Originals() ([]string, error) {
+	rows, err := s.db.Query(`SELECT path FROM originals ORDER BY path`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var paths []string
+	for rows.Next() {
+		var path string
+		if err := rows.Scan(&path); err != nil {
+			return nil, err
+		}
+		paths = append(paths, path)
+	}
+	return paths, rows.Err()
+}
+
+// RememberOriginal stores a cleaned absolute path until ForgetOriginal removes it.
+func (s *Store) RememberOriginal(path string) error {
+	path = filepath.Clean(path)
+	if path == "" || path == "." {
+		return fmt.Errorf("sqlite: empty originals path")
+	}
+	_, err := s.db.Exec(`INSERT INTO originals (path) VALUES (?) ON CONFLICT(path) DO NOTHING`, path)
+	return err
+}
+
+// ForgetOriginal removes one remembered originals path.
+func (s *Store) ForgetOriginal(path string) error {
+	_, err := s.db.Exec(`DELETE FROM originals WHERE path = ?`, filepath.Clean(path))
+	return err
+}
+
 func (s *Store) List() ([]domain.LibraryEntry, error) {
 	rows, err := s.db.Query(`
 SELECT content_id, path, size, mod_time, indexed_at, stale

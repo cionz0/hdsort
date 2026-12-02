@@ -12,6 +12,10 @@ import (
 // not the scan root and is not inside it.
 var ErrFolderOutsideRoot = errors.New("folder is outside the scan root")
 
+// ErrOriginalsFolder means the trash-folder action would empty a kept
+// originals folder, a directory inside one, or a directory that contains one.
+var ErrOriginalsFolder = errors.New("folder is kept as originals")
+
 // TrashFolder moves folder to Trash in one call. It does not walk the tree,
 // does not unlink, does not run the session plan, and does not write the
 // library. A failed trash leaves the session unchanged. After a success,
@@ -23,6 +27,9 @@ func TrashFolder(session domain.Session, folder string, trash Trasher) (domain.S
 	folder = filepath.Clean(folder)
 	if !domain.PathInside(session.Root, folder) {
 		return session, fmt.Errorf("%w: %s", ErrFolderOutsideRoot, folder)
+	}
+	if originalsBlock(folder, session.Originals) {
+		return session, fmt.Errorf("%w: %s", ErrOriginalsFolder, folder)
 	}
 	if err := trash.Trash(folder); err != nil {
 		return session, err
@@ -36,6 +43,20 @@ func TrashFolder(session domain.Session, folder string, trash Trasher) (domain.S
 		next.Decisions = append(next.Decisions, decision)
 	}
 	return next, nil
+}
+
+func originalsBlock(folder string, kept []string) bool {
+	folder = filepath.Clean(folder)
+	for _, path := range kept {
+		path = filepath.Clean(path)
+		if path == "" {
+			continue
+		}
+		if domain.PathInside(path, folder) || domain.PathInside(folder, path) {
+			return true
+		}
+	}
+	return false
 }
 
 // DropTrashed removes members that lie inside folder. A set with none left

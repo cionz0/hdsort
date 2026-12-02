@@ -133,6 +133,15 @@ func prepare(session domain.Session, files []domain.FileRef, lib LibraryReposito
 		return prepared{}, session, err
 	}
 	trash := trashPaths(session)
+	kept, err := keptFolders(session, lib)
+	if err != nil {
+		return prepared{}, session, err
+	}
+	for _, path := range trash {
+		if insideAny(kept, path) {
+			return prepared{}, session, fmt.Errorf("%w: %s", ErrOriginalsFolder, path)
+		}
+	}
 	if err := domain.CheckPlan(domain.Plan{
 		Files:     files,
 		Trash:     trash,

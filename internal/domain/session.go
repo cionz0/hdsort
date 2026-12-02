@@ -44,6 +44,9 @@ type Session struct {
 	Skipped   []Skipped
 	Files     []SessionFile
 	ExactOnly bool
+	// Originals are cleaned absolute paths kept for this scan only.
+	// A new scan does not copy them. Remembered folders live in the library.
+	Originals []string
 
 	status SessionStatus
 }

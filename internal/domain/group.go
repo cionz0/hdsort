@@ -91,6 +91,12 @@ func (g ExactGroup) Recommendation() (Recommendation, bool) {
 	return g.rec.clone(), true
 }
 
+// WithoutRecommendation returns a copy of the group with no delete suggestion.
+func (g ExactGroup) WithoutRecommendation() ExactGroup {
+	g.rec = nil
+	return g
+}
+
 // WithRecommendation returns a copy of the group that stores rec.
 func (g ExactGroup) WithRecommendation(rec Recommendation) (ExactGroup, error) {
 	if err := rec.validate(); err != nil {

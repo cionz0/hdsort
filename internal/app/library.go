@@ -16,6 +16,9 @@ var ErrSessionNotFound = errors.New("session not found")
 type LibraryRepository interface {
 	Put(entry domain.LibraryEntry) error
 	List() ([]domain.LibraryEntry, error)
+	Originals() ([]string, error)
+	RememberOriginal(path string) error
+	ForgetOriginal(path string) error
 }
 
 // SessionRepository stores and loads one scan session.
