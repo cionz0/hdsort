@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -109,6 +110,101 @@ func (w *Walker) Walk(root, dataDir string) ([]app.FileEntry, error) {
 		return nil, err
 	}
 	return entries, nil
+}
+
+// EmptyDirectories lists directories under root that have no child directory
+// and for which Walk would return nothing inside. The root itself is not listed.
+// A skipped symlink counts as something returned. A metadata file the walk omits does not.
+func (w *Walker) EmptyDirectories(root, dataDir string) ([]string, error) {
+	root = filepath.Clean(root)
+	info, err := os.Stat(root)
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() {
+		return nil, fmt.Errorf("scan root is not a directory: %s", root)
+	}
+	if dataDir != "" {
+		dataDir = filepath.Clean(dataDir)
+	}
+	seen := map[string]*dirState{}
+	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		path = filepath.Clean(path)
+		if path != root && d.Type()&fs.ModeSymlink != 0 {
+			if !inside(dataDir, path) {
+				markReturned(seen, root, path)
+			}
+			return nil
+		}
+		if d.IsDir() {
+			if path != root && (skipDirName(d.Name()) || inside(dataDir, path)) {
+				noteChild(seen, root, path)
+				return fs.SkipDir
+			}
+			if path != root {
+				if seen[path] == nil {
+					seen[path] = &dirState{}
+				}
+				noteChild(seen, root, path)
+			}
+			return nil
+		}
+		if !d.Type().IsRegular() || inside(dataDir, path) || skipMetadataFile(d.Name()) {
+			return nil
+		}
+		markReturned(seen, root, path)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	var empty []string
+	for path, state := range seen {
+		if state.child || state.hit {
+			continue
+		}
+		empty = append(empty, path)
+	}
+	sort.Strings(empty)
+	return empty, nil
+}
+
+type dirState struct {
+	child bool
+	hit   bool
+}
+
+func noteChild(seen map[string]*dirState, root, path string) {
+	parent := filepath.Dir(path)
+	if parent == root || parent == path {
+		return
+	}
+	state := seen[parent]
+	if state == nil {
+		state = &dirState{}
+		seen[parent] = state
+	}
+	state.child = true
+}
+
+func markReturned(seen map[string]*dirState, root, path string) {
+	dir := filepath.Dir(path)
+	for dir != root && inside(root, dir) {
+		state := seen[dir]
+		if state == nil {
+			state = &dirState{}
+			seen[dir] = state
+		}
+		state.hit = true
+		next := filepath.Dir(dir)
+		if next == dir {
+			break
+		}
+		dir = next
+	}
 }
 
 func symlinkAvailability(path, target string) app.Availability {

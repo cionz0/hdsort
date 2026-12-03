@@ -35,6 +35,7 @@ type FileEntry struct {
 // Walker lists the scan root. The dataDir path, when set, is not hashed.
 type Walker interface {
 	Walk(root, dataDir string) ([]FileEntry, error)
+	EmptyDirectories(root, dataDir string) ([]string, error)
 }
 
 // FolderPicker asks the operating system for a directory.

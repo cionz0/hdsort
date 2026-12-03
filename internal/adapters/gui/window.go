@@ -92,6 +92,7 @@ type ui struct {
 	rememberOriginals       widget.Clickable
 	stopOriginals           widget.Clickable
 	suggestList             widget.List
+	emptyList               widget.List
 	suggestTrash            map[string]*widget.Clickable
 	spaceOrder              widget.Enum
 	spaceShow               widget.Editor
@@ -115,6 +116,7 @@ type ui struct {
 	files        []domain.FileRef
 	totals       map[string]int64
 	remembered   []string
+	emptyDirs    []string
 	selected     string
 	selectedDir  string
 	expanded     map[string]bool
@@ -142,6 +144,7 @@ func newUI(d Deps, w *gioapp.Window) *ui {
 		thumbs:       map[string]image.Image{},
 		palette:      paintTheme(th, appearance, colors),
 		suggestList:  widget.List{List: layout.List{Axis: layout.Vertical}},
+		emptyList:    widget.List{List: layout.List{Axis: layout.Vertical}},
 	}
 	ui.spaceShow.SingleLine = true
 	ui.spaceShow.SetText("20")
@@ -190,6 +193,7 @@ func (u *ui) layout(gtx layout.Context) layout.Dimensions {
 	}
 	rows := append([]app.FolderRow(nil), u.board.Rows...)
 	files := append([]domain.FileRef(nil), u.files...)
+	emptyDirs := append([]string(nil), u.emptyDirs...)
 	totals := copyTotals(u.totals)
 	exact := append([]domain.ExactGroup(nil), u.session.Exact...)
 	similar := append([]domain.SimilarGroup(nil), u.session.Similar...)
@@ -232,7 +236,7 @@ func (u *ui) layout(gtx layout.Context) layout.Dimensions {
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return u.body(gtx, rows, files, totals, exact, similar, originals, decisions, note, banner, selected, selectedDir, root, scanned, trashBusy, warnings, confirmed)
+				return u.body(gtx, rows, files, totals, exact, similar, originals, decisions, emptyDirs, note, banner, selected, selectedDir, root, scanned, trashBusy, warnings, confirmed)
 			}),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
@@ -353,7 +357,7 @@ func (u *ui) rowButtons(key string) *rowButtons {
 	return b
 }
 
-func (u *ui) body(gtx layout.Context, rows []app.FolderRow, files []domain.FileRef, totals map[string]int64, exact []domain.ExactGroup, similar []domain.SimilarGroup, originals []string, decisions []domain.Decision, note, banner, selected, selectedDir, root string, scanned, trashBusy bool, warnings, confirmed [][]string) layout.Dimensions {
+func (u *ui) body(gtx layout.Context, rows []app.FolderRow, files []domain.FileRef, totals map[string]int64, exact []domain.ExactGroup, similar []domain.SimilarGroup, originals []string, decisions []domain.Decision, emptyDirs []string, note, banner, selected, selectedDir, root string, scanned, trashBusy bool, warnings, confirmed [][]string) layout.Dimensions {
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			if note == "" {
@@ -376,7 +380,7 @@ func (u *ui) body(gtx layout.Context, rows []app.FolderRow, files []domain.FileR
 				layout.Rigid(u.vline),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
 				layout.Flexed(1.2, func(gtx layout.Context) layout.Dimensions {
-					return u.compare(gtx, rows, files, exact, similar, originals, decisions, selected, selectedDir, root, scanned, trashBusy, warnings, confirmed)
+					return u.compare(gtx, rows, files, exact, similar, originals, decisions, emptyDirs, selected, selectedDir, root, scanned, trashBusy, warnings, confirmed)
 				}),
 			)
 		}),
@@ -501,9 +505,9 @@ func (u *ui) folderList(gtx layout.Context, rows []app.FolderRow, files []domain
 	})
 }
 
-func (u *ui) compare(gtx layout.Context, rows []app.FolderRow, files []domain.FileRef, exact []domain.ExactGroup, similar []domain.SimilarGroup, originals []string, decisions []domain.Decision, selected, selectedDir, root string, scanned, trashBusy bool, warnings, confirmed [][]string) layout.Dimensions {
+func (u *ui) compare(gtx layout.Context, rows []app.FolderRow, files []domain.FileRef, exact []domain.ExactGroup, similar []domain.SimilarGroup, originals []string, decisions []domain.Decision, emptyDirs []string, selected, selectedDir, root string, scanned, trashBusy bool, warnings, confirmed [][]string) layout.Dimensions {
 	if selectedDir != "" {
-		return u.folderPane(gtx, root, selectedDir, files, exact, similar, originals, decisions, trashBusy)
+		return u.folderPane(gtx, root, selectedDir, files, exact, similar, originals, decisions, emptyDirs, trashBusy)
 	}
 	var row *app.FolderRow
 	for i := range rows {
@@ -731,6 +735,7 @@ func (u *ui) begin() {
 	u.files = nil
 	u.totals = nil
 	u.remembered = nil
+	u.emptyDirs = nil
 	u.selected = ""
 	u.selectedDir = ""
 	u.expanded = map[string]bool{filepath.Clean(root): true}
@@ -781,6 +786,12 @@ func (u *ui) scan(root string, exactOnly bool) {
 	}
 	u.session = result.Session
 	u.files = result.Files
+	u.emptyDirs = nil
+	if dirs, derr := u.deps.Walk.EmptyDirectories(root, u.deps.DataDir); derr != nil && u.note == "" {
+		u.note = derr.Error()
+	} else {
+		u.emptyDirs = dirs
+	}
 	u.review = app.Review(result.Session, entries)
 	u.board.UseReview(u.review)
 	u.totals = app.FolderTotals(outlineRoots(root, u.board.Rows)...)
@@ -876,7 +887,7 @@ func (u *ui) dryRun() {
 	}()
 }
 
-func (u *ui) folderPane(gtx layout.Context, root, folder string, files []domain.FileRef, exact []domain.ExactGroup, similar []domain.SimilarGroup, originals []string, decisions []domain.Decision, trashBusy bool) layout.Dimensions {
+func (u *ui) folderPane(gtx layout.Context, root, folder string, files []domain.FileRef, exact []domain.ExactGroup, similar []domain.SimilarGroup, originals []string, decisions []domain.Decision, emptyDirs []string, trashBusy bool) layout.Dimensions {
 	name := app.DirectoryName(root, folder)
 	if u.spaceOrder.Value == "" {
 		u.spaceOrder.Value = app.OrderDefault
@@ -940,30 +951,60 @@ func (u *ui) folderPane(gtx layout.Context, root, folder string, files []domain.
 			rows := app.MakeSpace(folder, files, exact, similar, originals, u.spaceQuery(gtx.Now))
 			return material.List(u.th, &u.suggestList).Layout(gtx, len(rows), func(gtx layout.Context, i int) layout.Dimensions {
 				row := rows[i]
-				click := u.suggestButton(row.File.Path)
-				if click.Clicked(gtx) && !trashBusy {
+				return u.deleteRow(gtx, row.File.Path, app.DisplayPath(root, row.File.Path)+"  "+app.FormatSize(row.File.Size)+"  "+spaceKind(row), decisions, trashBusy, func() {
 					u.toggleSpaceFile(row.File.Path)
-				}
-				marked := decisionIsDelete(decisions, row.File.Path)
-				label := app.DisplayPath(root, row.File.Path) + "  " + app.FormatSize(row.File.Size) + "  " + row.Kind
-				if row.Kind != app.ReferenceUnknown && !row.Instant.IsZero() {
-					label += " " + row.Instant.Local().Format("2006-01-02 15:04")
-				}
-				button := u.quietButton(click, "Delete")
-				if marked {
-					button = u.accentButton(click, "Delete")
-				}
-				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-					layout.Flexed(1, material.Body1(u.th, label).Layout),
-					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						if trashBusy {
-							gtx = gtx.Disabled()
-						}
-						return button(gtx)
-					}),
-				)
+				})
 			})
+		}),
+		layout.Rigid(layout.Spacer{Height: unit.Dp(16)}.Layout),
+		layout.Rigid(material.H6(u.th, "Empty").Layout),
+		layout.Rigid(u.hint("Delete marks an empty file or folder. Apply removes it.")),
+		layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
+		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+			emptyFiles := app.EmptyFiles(folder, files)
+			emptyFolders := app.DirectoriesUnder(folder, emptyDirs)
+			n := len(emptyFiles) + len(emptyFolders)
+			return material.List(u.th, &u.emptyList).Layout(gtx, n, func(gtx layout.Context, i int) layout.Dimensions {
+				if i < len(emptyFiles) {
+					file := emptyFiles[i]
+					label := app.DisplayPath(root, file.Path) + "  " + app.FormatSize(file.Size)
+					return u.deleteRow(gtx, file.Path, label, decisions, trashBusy, func() {
+						u.toggleSpaceFile(file.Path)
+					})
+				}
+				dir := emptyFolders[i-len(emptyFiles)]
+				return u.deleteRow(gtx, dir, app.DisplayPath(root, dir), decisions, trashBusy, func() {
+					u.toggleFolder(dir)
+				})
+			})
+		}),
+	)
+}
+
+func spaceKind(row app.SpaceFile) string {
+	if row.Kind == app.ReferenceUnknown || row.Instant.IsZero() {
+		return row.Kind
+	}
+	return row.Kind + " " + row.Instant.Local().Format("2006-01-02 15:04")
+}
+
+func (u *ui) deleteRow(gtx layout.Context, path, label string, decisions []domain.Decision, trashBusy bool, toggle func()) layout.Dimensions {
+	click := u.suggestButton(path)
+	if click.Clicked(gtx) && !trashBusy {
+		toggle()
+	}
+	button := u.quietButton(click, "Delete")
+	if decisionIsDelete(decisions, path) {
+		button = u.accentButton(click, "Delete")
+	}
+	return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+		layout.Flexed(1, material.Body1(u.th, label).Layout),
+		layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			if trashBusy {
+				gtx = gtx.Disabled()
+			}
+			return button(gtx)
 		}),
 	)
 }
