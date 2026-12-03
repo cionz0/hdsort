@@ -30,7 +30,7 @@ go build -o hdsort ./cmd/hdsort
 ./hdsort
 ```
 
-`./hdsort` opens the native review window. A scan skips system metadata such as `.DS_Store`, `Thumbs.db`, and `__MACOSX`, and it does not list those paths. It does not listen and it does not open a browser. The left pane is an expandable folder outline. On a new scan only the chosen folder starts open. Each folder shows its own name and a human-readable kept/total size, such as `15 B/23 B`. Selecting a folder marks that folder for Apply, or keeps it as originals for this scan or in the library. A kept folder is not emptied. The folder stays on disk until Apply. The same pane lists Make space under that folder, and under it the empty files and empty folders. Delete marks a file or an empty folder, and Apply removes what is marked. Nothing is removed until Apply. Selecting a duplicate set opens bordered columns. Paths are relative to the chosen folder, and sizes are shown as B, KB, MB, or GB. Open launches that copy in the default application and does not delete it. Keep, Delete, and Skip are radios; the suggestion is selected until the owner chooses. Apply and Dry run record that shown Keep or Delete, and clicking a radio that is already selected records it. The progress bar shows paths relative to the chosen folder. A preview uses the operating-system thumbnail when that call returns one. Colors follow the system semantic colors, including their alpha, and otherwise the Aqua or Dark Aqua fallback. The accent fills Apply, the exact-folder action, the trash-folder button, and the last-copy warning in the preview. That warning names the copies of the selected file, and Apply continues only after every such file is confirmed. A successful Apply scans the same folder again and the outline and the compare pane show the new result. A build from source keeps the version `v0.0.0`. A release build replaces it with `-ldflags "-X main.version=vX.Y.Z"`.
+`./hdsort` opens the native review window. A scan skips system metadata such as `.DS_Store`, `Thumbs.db`, and `__MACOSX`, and it does not list those paths. It does not listen and it does not open a browser. The left pane is an expandable folder outline. On a new scan only the chosen folder starts open. Each folder shows its own name and a human-readable kept/total size, such as `15 B/23 B`. Selecting a folder marks that folder for Apply, or keeps it as originals for this scan or in the library. A kept folder is not emptied. The folder stays on disk until Apply. The same pane lists Make space under that folder, and under it the empty files, the empty folders, and the temporary names such as notes~ and draft.tmp. Delete marks a file or an empty folder, and Apply removes what is marked. Nothing is removed until Apply. Selecting a duplicate set opens bordered columns. Paths are relative to the chosen folder, and sizes are shown as B, KB, MB, or GB. Open launches that copy in the default application and does not delete it. Keep, Delete, and Skip are radios; the suggestion is selected until the owner chooses. Apply and Dry run record that shown Keep or Delete, and clicking a radio that is already selected records it. The progress bar shows paths relative to the chosen folder. A preview uses the operating-system thumbnail when that call returns one. Colors follow the system semantic colors, including their alpha, and otherwise the Aqua or Dark Aqua fallback. The accent fills Apply, the exact-folder action, the trash-folder button, and the last-copy warning in the preview. That warning names the copies of the selected file, and Apply continues only after every such file is confirmed. A successful Apply scans the same folder again and the outline and the compare pane show the new result. A build from source keeps the version `v0.0.0`. A release build replaces it with `-ldflags "-X main.version=vX.Y.Z"`.
 
 ## Install a release
 
@@ -50,7 +50,7 @@ The binary talks only to folders on that computer. It is not a cloud service.
 
 ## Status
 
-Prompt 34 is next. Prompts 01 through 33 are done. The notes under [Later ideas](#later-ideas) are not prompts and are not the next session.
+Prompt 35 is next. Prompts 01 through 34 are done. The notes under [Later ideas](#later-ideas) are not prompts and are not the next session.
 
 ## Later ideas
 
@@ -64,7 +64,7 @@ Give videos and music the same treatment similar groups already give JPEG, PNG, 
 
 ### Report audio and archives that do not open
 
-Prompt 34 reports a JPEG, PNG, or GIF that the standard library cannot decode. Audio and archives stay here until a prompt can cite a decoder. The owner would still decide whether to trash one.
+Prompt 35 reports a JPEG, PNG, or GIF that the standard library cannot decode. Audio and archives stay here until a prompt can cite a decoder. The owner would still decide whether to trash one.
 
 ## License
 

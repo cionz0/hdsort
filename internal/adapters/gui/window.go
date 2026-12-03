@@ -93,6 +93,7 @@ type ui struct {
 	stopOriginals           widget.Clickable
 	suggestList             widget.List
 	emptyList               widget.List
+	tempList                widget.List
 	suggestTrash            map[string]*widget.Clickable
 	spaceOrder              widget.Enum
 	spaceShow               widget.Editor
@@ -145,6 +146,7 @@ func newUI(d Deps, w *gioapp.Window) *ui {
 		palette:      paintTheme(th, appearance, colors),
 		suggestList:  widget.List{List: layout.List{Axis: layout.Vertical}},
 		emptyList:    widget.List{List: layout.List{Axis: layout.Vertical}},
+		tempList:     widget.List{List: layout.List{Axis: layout.Vertical}},
 	}
 	ui.spaceShow.SingleLine = true
 	ui.spaceShow.SetText("20")
@@ -975,6 +977,19 @@ func (u *ui) folderPane(gtx layout.Context, root, folder string, files []domain.
 				dir := emptyFolders[i-len(emptyFiles)]
 				return u.deleteRow(gtx, dir, app.DisplayPath(root, dir), decisions, trashBusy, func() {
 					u.toggleFolder(dir)
+				})
+			})
+		}),
+		layout.Rigid(layout.Spacer{Height: unit.Dp(16)}.Layout),
+		layout.Rigid(material.H6(u.th, "Temporary").Layout),
+		layout.Rigid(u.hint("Delete marks a temporary file. Apply removes it.")),
+		layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
+		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+			rows := app.TemporaryFiles(folder, files, originals)
+			return material.List(u.th, &u.tempList).Layout(gtx, len(rows), func(gtx layout.Context, i int) layout.Dimensions {
+				file := rows[i]
+				return u.deleteRow(gtx, file.Path, app.DisplayPath(root, file.Path), decisions, trashBusy, func() {
+					u.toggleSpaceFile(file.Path)
 				})
 			})
 		}),
