@@ -41,7 +41,7 @@ Status below is the source of truth for “what is next.” The session that fin
 | 33 | [prompts/33-empty-files-and-folders.md](../prompts/33-empty-files-and-folders.md) | done (`internal/app`) | Suggest empty files and empty folders |
 | 34 | [prompts/34-temporary-files.md](../prompts/34-temporary-files.md) | done (`internal/app`) | Suggest temporary names such as notes~ and draft.tmp |
 | 35 | [prompts/35-files-that-do-not-open.md](../prompts/35-files-that-do-not-open.md) | done (`internal/app`) | Report a JPEG, PNG, or GIF that does not decode |
-| 36 | [prompts/36-reorganize-by-file-type.md](../prompts/36-reorganize-by-file-type.md) | not started | Propose moving the selected folder's files into type folders |
+| 36 | [prompts/36-reorganize-by-file-type.md](../prompts/36-reorganize-by-file-type.md) | done (`internal/app`) | Propose moving the selected folder's files into type folders |
 
 ## How to run a session
 

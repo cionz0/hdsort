@@ -99,7 +99,7 @@ sequenceDiagram
   Owner->>Window: Expand a folder
   alt The owner selects a directory
     Owner->>Window: Select the directory
-    Window-->>Owner: Trash this folder and its contents, Make space, empty items, temporary names, and images that do not open
+    Window-->>Owner: Trash this folder and its contents, Make space, empty items, temporary names, images that do not open, and Arrange by type
     alt The owner marks a file or the folder and applies
       Owner->>Window: Delete, or Trash the folder
       Note over Window: A second click clears the mark. The file or folder stays until Apply
@@ -288,7 +288,7 @@ Apply order is fixed (ADR-0004): record the Keep or Delete each radio is showing
 
 Dry-run (ADR-0009) records those same shown choices, runs that same validation, and returns the operations apply would perform: Trash paths, confirmed moves, and library upserts at the survivors’ final paths. It does not call Trash, does not rename files, and does not write the library. The session stays `open`. A rejected plan returns the same rejection apply would return.
 
-The default layout strategy adds no moves (ADR-0005). A confirmed move’s destination stays inside the scan root.
+The default layout strategy adds no moves (ADR-0005). Arrange by type (ADR-0018) proposes moves for the readable files under the selected directory into Images, Videos, Audio, Documents, or Archives, directly under the scan root. A file already in that directory, a file inside a kept originals folder, and a destination that is already proposed or already on disk are omitted. Confirming one move does not run it. Apply renames the confirmed moves and no others, and it does not trash those files. A confirmed move’s destination stays inside the scan root.
 
 ## HTTP surface
 

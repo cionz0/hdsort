@@ -76,7 +76,7 @@ sequenceDiagram
   Owner->>Window: Expand a folder
   alt The owner selects a directory
     Owner->>Window: Select the directory
-    Window-->>Owner: Trash this folder and its contents, Make space, empty items, temporary names, and images that do not open
+    Window-->>Owner: Trash this folder and its contents, Make space, empty items, temporary names, images that do not open, and Arrange by type
     opt The owner marks a listed file
       Owner->>Window: Delete
       Note over Window: The file stays on disk. A second Delete clears the mark
@@ -193,7 +193,7 @@ A synced-folder banner does not block apply. It is shown in UC-2 so the confirma
 
 ## UC-5 Review layout proposals
 
-The owner sees a list of moves for the files that remain. The default strategy’s list is empty, so a folder that only needed deduplication shows no moves.
+The owner sees a list of moves for the files that remain. The default strategy’s list is empty, so a folder that only needed deduplication shows no moves. Arrange by type, on the selected directory, proposes a move for each readable file under it whose extension matches Images, Videos, Audio, Documents, or Archives. The destination directory is directly under the scan root, and the file name stays the source base name. Any other extension is not proposed. A file already in that directory, a file inside a kept originals folder, and a file whose destination is already proposed or already on disk are not proposed. The proposal does not move the file. Confirming one move does not move it. Apply renames the confirmed moves and leaves the others in place. Arrange by type does not trash files.
 
 ```mermaid
 sequenceDiagram
@@ -201,10 +201,16 @@ sequenceDiagram
   participant Layout as Layout strategy
   participant Window as Review window
   participant Disk as Filesystem
-  Layout-->>Window: Zero or more moves inside the scan root
-  alt The owner confirms a move
-    Owner->>Window: Confirm move
-    Window->>Disk: Move inside the root, on apply
+  Layout-->>Window: Zero moves from the default strategy
+  Owner->>Window: Arrange by type
+  Window->>Layout: Readable files under the selected directory
+  Layout-->>Window: Unconfirmed moves inside the scan root
+  alt The owner confirms one move
+    Owner->>Window: Confirm
+    Note over Window: The file stays until Apply
+    Owner->>Window: Apply
+    Window->>Disk: Rename the confirmed move
+    Note over Window: An unconfirmed move stays
   else The list is empty or the owner skips
     Window-->>Owner: Paths stay where they are
   end

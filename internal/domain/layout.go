@@ -1,7 +1,7 @@
 package domain
 
 // LayoutPolicy is the Strategy that proposes moves inside a scan root.
-// DefaultLayout is the only policy. A second policy needs an ADR.
+// DefaultLayout proposes no moves. Arrange by type is ADR-0018.
 //
 // Pattern: Strategy (Gamma, Helm, Johnson, Vlissides, 1994).
 // See docs/patterns.md.

@@ -21,3 +21,4 @@ Format: Michael Nygard, “Documenting Architecture Decisions,” 2011. <https:/
 | [0015](0015-confirm-last-copy.md) | Confirm before trashing the last copy | Accepted |
 | [0016](0016-last-copy-warning-in-the-preview.md) | Confirm the last copy in the preview | Accepted |
 | [0017](0017-originals-folder.md) | A folder of originals is not emptied | Accepted |
+| [0018](0018-arrange-by-file-type.md) | Arrange the selected folder by file type | Accepted |

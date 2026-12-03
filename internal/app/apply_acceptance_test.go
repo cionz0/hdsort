@@ -259,6 +259,7 @@ func TestAcceptance_ConfirmedMoveStaysInsideRoot(t *testing.T) {
 }
 
 func TestAcceptance_UnconfirmedMoveDoesNotRun(t *testing.T) {
+	t.Run("by type", byTypeUnconfirmedMove)
 	root := t.TempDir()
 	keeper := filepath.Join(root, "a.jpg")
 	writeFile(t, keeper, []byte("photo"))
