@@ -44,6 +44,7 @@ Status below is the source of truth for “what is next.” The session that fin
 | 36 | [prompts/36-reorganize-by-file-type.md](../prompts/36-reorganize-by-file-type.md) | done (`internal/app`) | Propose moving the selected folder's files into type folders |
 | 37 | [prompts/37-about.md](../prompts/37-about.md) | done (`internal/app`) | About panel, and a quiet check for a newer GitHub release |
 | 38 | [prompts/38-about-menu-stays-responsive.md](../prompts/38-about-menu-stays-responsive.md) | done (`internal/app`) | About from the macOS menu opens the panel and the window stays responsive |
+| 39 | [prompts/39-about-popup.md](../prompts/39-about-popup.md) | done (`internal/app`) | About opens in its own window, and a current release says nothing new today |
 
 ## How to run a session
 

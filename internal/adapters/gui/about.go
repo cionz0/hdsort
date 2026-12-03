@@ -4,9 +4,15 @@ import (
 	"io"
 	"runtime"
 	"strings"
+	"time"
 
+	gioapp "gioui.org/app"
+	"gioui.org/font/gofont"
 	"gioui.org/io/clipboard"
+	"gioui.org/io/system"
 	"gioui.org/layout"
+	"gioui.org/op"
+	"gioui.org/op/paint"
 	"gioui.org/text"
 	"gioui.org/unit"
 	"gioui.org/widget"
@@ -15,7 +21,55 @@ import (
 	"github.com/cionz0/hdsort/internal/app"
 )
 
-func (u *ui) aboutPanel(gtx layout.Context, offer app.ReleaseOffer) layout.Dimensions {
+func (u *ui) openAbout() {
+	u.mu.Lock()
+	if u.aboutWin != nil {
+		u.mu.Unlock()
+		return
+	}
+	w := new(gioapp.Window)
+	u.aboutWin = w
+	u.mu.Unlock()
+	w.Option(gioapp.Title("About hdsort"), gioapp.Size(unit.Dp(440), unit.Dp(560)))
+	go u.aboutLoop(w)
+}
+
+func (u *ui) aboutLoop(w *gioapp.Window) {
+	th := material.NewTheme()
+	th.Shaper = text.NewShaper(text.WithCollection(gofont.Collection()))
+	var ops op.Ops
+	for {
+		switch e := w.Event().(type) {
+		case gioapp.DestroyEvent:
+			u.mu.Lock()
+			if u.aboutWin == w {
+				u.aboutWin = nil
+			}
+			u.mu.Unlock()
+			return
+		case gioapp.FrameEvent:
+			gtx := gioapp.NewContext(&ops, e)
+			u.layoutAbout(gtx, w, th)
+			e.Frame(gtx.Ops)
+		}
+	}
+}
+
+func (u *ui) layoutAbout(gtx layout.Context, w *gioapp.Window, th *material.Theme) {
+	appearance, colors := readSystem()
+	pal := paintTheme(th, appearance, colors)
+	u.mu.Lock()
+	offer := u.offer
+	notice := u.notice
+	u.mu.Unlock()
+	gtx.Execute(op.InvalidateCmd{At: gtx.Now.Add(time.Second)})
+	paint.Fill(gtx.Ops, pal.Background)
+	layout.UniformInset(unit.Dp(12)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		return u.aboutPanel(gtx, w, th, pal, offer, notice)
+	})
+}
+
+func (u *ui) aboutPanel(gtx layout.Context, w *gioapp.Window, th *material.Theme, pal app.Palette, offer app.ReleaseOffer, notice string) layout.Dimensions {
 	lines := app.AboutLines(u.deps.Version, runtime.GOARCH, u.deps.Built, gtx.Now)
 	if u.copyInfo.Clicked(gtx) {
 		gtx.Execute(clipboard.WriteCmd{
@@ -24,10 +78,13 @@ func (u *ui) aboutPanel(gtx layout.Context, offer app.ReleaseOffer) layout.Dimen
 		})
 	}
 	if u.checkUpdate.Clicked(gtx) {
-		u.checkUpdates()
+		u.checkUpdates(w)
 	}
 	if offer.Page != "" && u.downloadUpdate.Clicked(gtx) {
 		_ = app.OpenRelease(u.deps.Launch, offer.Page)
+	}
+	if u.closeAbout.Clicked(gtx) {
+		w.Perform(system.ActionClose)
 	}
 	return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
 		layout.Rigid(layout.Spacer{Height: unit.Dp(24)}.Layout),
@@ -41,52 +98,74 @@ func (u *ui) aboutPanel(gtx layout.Context, offer app.ReleaseOffer) layout.Dimen
 		}),
 		layout.Rigid(layout.Spacer{Height: unit.Dp(12)}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			label := material.H4(u.th, lines[0])
+			label := material.H4(th, lines[0])
 			label.Alignment = text.Middle
 			return label.Layout(gtx)
 		}),
-		layout.Rigid(aboutLine(u, lines[1])),
+		layout.Rigid(aboutLine(th, pal, lines[1])),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			if len(lines) < 4 {
 				return layout.Dimensions{}
 			}
-			return aboutLine(u, lines[2])(gtx)
+			return aboutLine(th, pal, lines[2])(gtx)
 		}),
-		layout.Rigid(aboutLine(u, lines[len(lines)-1])),
+		layout.Rigid(aboutLine(th, pal, lines[len(lines)-1])),
 		layout.Rigid(layout.Spacer{Height: unit.Dp(16)}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-				layout.Rigid(u.quietButton(&u.checkUpdate, "Check for Updates")),
+				layout.Rigid(aboutButton(th, pal, &u.checkUpdate, "Check for Updates", false)),
 				layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
-				layout.Rigid(u.accentButton(&u.copyInfo, "Copy version info")),
+				layout.Rigid(aboutButton(th, pal, &u.copyInfo, "Copy version info", true)),
 			)
 		}),
 		layout.Rigid(layout.Spacer{Height: unit.Dp(12)}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			if offer.Page == "" {
+			if offer.Page != "" {
+				return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
+					layout.Rigid(aboutLine(th, pal, "Version "+offer.Version+" is available.")),
+					layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
+					layout.Rigid(aboutButton(th, pal, &u.downloadUpdate, "Download "+offer.Version, true)),
+				)
+			}
+			if notice == "" {
 				return layout.Dimensions{}
 			}
-			return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
-				layout.Rigid(aboutLine(u, "Version "+offer.Version+" is available.")),
-				layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
-				layout.Rigid(u.accentButton(&u.downloadUpdate, "Download "+offer.Version)),
-			)
+			return aboutLine(th, pal, notice)(gtx)
 		}),
 		layout.Rigid(layout.Spacer{Height: unit.Dp(16)}.Layout),
-		layout.Rigid(u.quietButton(&u.closeAbout, "Close")),
+		layout.Rigid(aboutButton(th, pal, &u.closeAbout, "Close", false)),
 	)
 }
 
-func aboutLine(u *ui, line string) layout.Widget {
+func aboutLine(th *material.Theme, pal app.Palette, line string) layout.Widget {
 	return func(gtx layout.Context) layout.Dimensions {
-		label := material.Body1(u.th, line)
-		label.Color = u.palette.Secondary
+		label := material.Body1(th, line)
+		label.Color = pal.Secondary
 		label.Alignment = text.Middle
 		return label.Layout(gtx)
 	}
 }
 
-func (u *ui) checkUpdates() {
+func aboutButton(th *material.Theme, pal app.Palette, click *widget.Clickable, label string, accent bool) layout.Widget {
+	return func(gtx layout.Context) layout.Dimensions {
+		btn := material.Button(th, click, label)
+		btn.CornerRadius = unit.Dp(8)
+		if accent {
+			btn.Background = pal.Accent
+			btn.Color = pal.OnAccent
+			return btn.Layout(gtx)
+		}
+		btn.Background = pal.Control
+		btn.Color = pal.Text
+		return widget.Border{
+			Color:        pal.Separator,
+			CornerRadius: unit.Dp(8),
+			Width:        unit.Dp(1),
+		}.Layout(gtx, btn.Layout)
+	}
+}
+
+func (u *ui) checkUpdates(w *gioapp.Window) {
 	u.mu.Lock()
 	if u.updateBusy {
 		u.mu.Unlock()
@@ -99,13 +178,17 @@ func (u *ui) checkUpdates() {
 	}
 	u.mu.Unlock()
 	go func() {
-		offer, ok := app.CheckLatestRelease(version, app.LatestReleaseURL, nil)
+		got := app.CheckLatestRelease(version, app.LatestReleaseURL, nil)
 		u.mu.Lock()
 		u.updateBusy = false
-		if ok {
-			u.offer = offer
+		if got.Offer.Page != "" {
+			u.offer = got.Offer
+			u.notice = ""
+		} else if got.Notice != "" {
+			u.notice = got.Notice
+			u.offer = app.ReleaseOffer{}
 		}
 		u.mu.Unlock()
-		u.win.Invalidate()
+		w.Invalidate()
 	}()
 }

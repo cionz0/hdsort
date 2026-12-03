@@ -13,6 +13,9 @@ import (
 // LatestReleaseURL is the latest non-prerelease of this repository (ADR-0019).
 const LatestReleaseURL = "https://api.github.com/repos/cionz0/hdsort/releases/latest"
 
+// NothingNewToday is the About sentence when the latest release is not newer.
+const NothingNewToday = "Nothing new today."
+
 // ReleaseOffer is a newer release the owner may open.
 // Version is the tag. Page is that release’s html_url.
 type ReleaseOffer struct {
@@ -20,39 +23,55 @@ type ReleaseOffer struct {
 	Page    string
 }
 
+// UpdateCheck is one latest-release result.
+// A newer release sets Offer and leaves Notice empty.
+// An equal or older comparable tag sets Notice to NothingNewToday and leaves Offer empty.
+// A failed request, a tag of another shape, or a newer tag with no page leaves both empty.
+type UpdateCheck struct {
+	Offer  ReleaseOffer
+	Notice string
+}
+
 // CheckLatestRelease reads one latest-release document.
-// It offers the release only when its tag is a newer vMAJOR.MINOR.PATCH than current.
-// An equal or older tag, a tag of another shape, a failed request, or a body without a page returns ok false.
-func CheckLatestRelease(current, endpoint string, client *http.Client) (ReleaseOffer, bool) {
+func CheckLatestRelease(current, endpoint string, client *http.Client) UpdateCheck {
 	if client == nil {
 		client = &http.Client{Timeout: 15 * time.Second}
 	}
 	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
 	if err != nil {
-		return ReleaseOffer{}, false
+		return UpdateCheck{}
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", "hdsort")
 	resp, err := client.Do(req)
 	if err != nil {
-		return ReleaseOffer{}, false
+		return UpdateCheck{}
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		io.Copy(io.Discard, resp.Body)
-		return ReleaseOffer{}, false
+		return UpdateCheck{}
 	}
 	var body struct {
 		TagName string `json:"tag_name"`
 		HTMLURL string `json:"html_url"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
-		return ReleaseOffer{}, false
+		return UpdateCheck{}
 	}
-	if body.HTMLURL == "" || !newerVersion(body.TagName, current) {
-		return ReleaseOffer{}, false
+	if _, ok := parseVersion(body.TagName); !ok {
+		return UpdateCheck{}
 	}
-	return ReleaseOffer{Version: body.TagName, Page: body.HTMLURL}, true
+	if _, ok := parseVersion(current); !ok {
+		return UpdateCheck{}
+	}
+	if newerVersion(body.TagName, current) {
+		if body.HTMLURL == "" {
+			return UpdateCheck{}
+		}
+		return UpdateCheck{Offer: ReleaseOffer{Version: body.TagName, Page: body.HTMLURL}}
+	}
+	return UpdateCheck{Notice: NothingNewToday}
 }
 
 // OpenRelease asks the browser port to open one release page.

@@ -68,6 +68,7 @@ sequenceDiagram
   participant Scan as Scan use case
   participant Trash as Trash port
   participant Browser as Browser
+  participant About as About window
   Window->>Policy: Exact group
   alt A library survivor or a plain name wins
     Policy-->>Window: Keeper, delete list, reason code
@@ -77,15 +78,18 @@ sequenceDiagram
   Owner->>Window: Expand a folder
   opt The owner opens About
     Owner->>Window: About
-    Note over Window: The menu action returns. The panel opens on a later frame
-    Window-->>Owner: Version, build time, and copyright
-    Owner->>Window: Check for Updates
+    Note over Window: The menu action returns. The review stays
+    Window->>About: Open the popup
+    About-->>Owner: Version, build time, and copyright
+    Owner->>About: Check for Updates
     alt A newer release exists
-      Window-->>Owner: Download that version
-      Owner->>Window: Download
-      Window->>Browser: Open the release page
-    else The check finds nothing newer
-      Note over Window: The panel stays as it was
+      About-->>Owner: Download that version
+      Owner->>About: Download
+      About->>Browser: Open the release page
+    else The latest release is not newer
+      About-->>Owner: Nothing new today.
+    else The check fails
+      Note over About: The popup stays as it was
     end
   end
   alt The owner selects a directory

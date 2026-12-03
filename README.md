@@ -70,7 +70,7 @@ A scan talks only to folders on that computer. About can read the latest GitHub 
 
 ## Status
 
-Prompts 01 through 38 are done. No prompt is next. The notes under [Later ideas](#later-ideas) are not prompts and are not the next session.
+Prompts 01 through 39 are done. No prompt is next. The notes under [Later ideas](#later-ideas) are not prompts and are not the next session.
 
 ## Later ideas
 

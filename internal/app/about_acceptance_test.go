@@ -81,6 +81,30 @@ func TestAcceptance_AboutCopyText(t *testing.T) {
 	}
 }
 
+func TestAcceptance_UpdateCheckSaysNothingNewToday(t *testing.T) {
+	cases := []struct {
+		name    string
+		tag     string
+		current string
+	}{
+		{name: "same", tag: "v1.2.3", current: "v1.2.3"},
+		{name: "older", tag: "v1.2.2", current: "v1.2.3"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				io.WriteString(w, `{"tag_name":"`+tc.tag+`","html_url":"https://example.test/`+tc.tag+`"}`)
+			}))
+			t.Cleanup(server.Close)
+			browser := &recordingBrowser{}
+			got := app.CheckLatestRelease(tc.current, server.URL, server.Client())
+			if got.Notice != app.NothingNewToday || got.Offer != (app.ReleaseOffer{}) || len(browser.urls) != 0 {
+				t.Fatalf("check = %+v opened %v", got, browser.urls)
+			}
+		})
+	}
+}
+
 func TestAcceptance_UpdateCheckIsQuietWhenCurrent(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -88,8 +112,6 @@ func TestAcceptance_UpdateCheckIsQuietWhenCurrent(t *testing.T) {
 		body    string
 		current string
 	}{
-		{name: "same", status: http.StatusOK, body: `{"tag_name":"v1.2.3","html_url":"https://example.test/v1.2.3"}`, current: "v1.2.3"},
-		{name: "older", status: http.StatusOK, body: `{"tag_name":"v1.2.2","html_url":"https://example.test/v1.2.2"}`, current: "v1.2.3"},
 		{name: "missing", status: http.StatusNotFound, body: `{}`, current: "v1.2.3"},
 		{name: "not a version", status: http.StatusOK, body: `{"tag_name":"nightly","html_url":"https://example.test/n"}`, current: "v1.2.3"},
 	}
@@ -101,14 +123,9 @@ func TestAcceptance_UpdateCheckIsQuietWhenCurrent(t *testing.T) {
 			}))
 			t.Cleanup(server.Close)
 			browser := &recordingBrowser{}
-			offer, ok := app.CheckLatestRelease(tc.current, server.URL, server.Client())
-			if ok {
-				if err := app.OpenRelease(browser, offer.Page); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if ok || len(browser.urls) != 0 {
-				t.Fatalf("offer = %+v opened %v", offer, browser.urls)
+			got := app.CheckLatestRelease(tc.current, server.URL, server.Client())
+			if got.Notice != "" || got.Offer != (app.ReleaseOffer{}) || len(browser.urls) != 0 {
+				t.Fatalf("check = %+v opened %v", got, browser.urls)
 			}
 		})
 	}
@@ -120,12 +137,12 @@ func TestAcceptance_UpdateCheckOffersNewerRelease(t *testing.T) {
 		io.WriteString(w, `{"tag_name":"v1.2.10","html_url":"`+page+`"}`)
 	}))
 	t.Cleanup(server.Close)
-	offer, ok := app.CheckLatestRelease("v1.2.9", server.URL, server.Client())
-	if !ok || offer.Version != "v1.2.10" || offer.Page != page {
-		t.Fatalf("offer = %+v ok %v", offer, ok)
+	got := app.CheckLatestRelease("v1.2.9", server.URL, server.Client())
+	if got.Notice != "" || got.Offer.Version != "v1.2.10" || got.Offer.Page != page {
+		t.Fatalf("check = %+v", got)
 	}
 	browser := &recordingBrowser{}
-	if err := app.OpenRelease(browser, offer.Page); err != nil {
+	if err := app.OpenRelease(browser, got.Offer.Page); err != nil {
 		t.Fatal(err)
 	}
 	if len(browser.urls) != 1 || browser.urls[0] != page {

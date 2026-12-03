@@ -53,12 +53,7 @@ func Run(d Deps) error {
 	w.Option(gioapp.Title("hdsort"), gioapp.Size(unit.Dp(960), unit.Dp(720)))
 	ui := newUI(d, w)
 	installAboutMenu(func() {
-		app.RequestAbout(func() {
-			ui.mu.Lock()
-			ui.aboutOpen = true
-			ui.mu.Unlock()
-			w.Invalidate()
-		})
+		app.RequestAbout(ui.openAbout)
 	})
 	go func() {
 		err := ui.loop(w)
@@ -147,8 +142,9 @@ type ui struct {
 	palette      app.Palette
 	themeAt      time.Time
 	ops          op.Ops
-	aboutOpen    bool
+	aboutWin     *gioapp.Window
 	offer        app.ReleaseOffer
+	notice       string
 	updateBusy   bool
 	appIcon      paint.ImageOp
 	hasIcon      bool
@@ -241,8 +237,6 @@ func (u *ui) layout(gtx layout.Context) layout.Dimensions {
 	warnings := cloneGroups(u.warnings)
 	confirmed := cloneGroups(u.confirmed)
 	scanned := u.view.Total > 0 || u.view.Done > 0
-	aboutOpen := u.aboutOpen
-	offer := u.offer
 	u.mu.Unlock()
 	gtx.Execute(op.InvalidateCmd{At: gtx.Now.Add(time.Second)})
 	if !slot.Determinate && (slot.StartDisabled || slot.ApplyDisabled) {
@@ -262,21 +256,7 @@ func (u *ui) layout(gtx layout.Context) layout.Dimensions {
 		u.applyPlan()
 	}
 	if u.aboutBtn.Clicked(gtx) {
-		u.mu.Lock()
-		u.aboutOpen = true
-		u.mu.Unlock()
-		aboutOpen = true
-	}
-	if u.closeAbout.Clicked(gtx) {
-		u.mu.Lock()
-		u.aboutOpen = false
-		u.mu.Unlock()
-		aboutOpen = false
-	}
-	if aboutOpen {
-		return layout.UniformInset(unit.Dp(12)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-			return u.aboutPanel(gtx, offer)
-		})
+		u.openAbout()
 	}
 	return layout.UniformInset(unit.Dp(12)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
