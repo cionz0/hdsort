@@ -36,7 +36,7 @@ go build -o hdsort ./cmd/hdsort
 
 Release tags follow [Semantic Versioning 2.0.0](https://semver.org/): `vMAJOR.MINOR.PATCH`, with an optional pre-release suffix `-alpha.N`, `-beta.N`, or `-rc.N`. Each push that publishes the project is tagged with the next number: a breaking change raises MAJOR, new behavior raises MINOR, and a fix or a documentation-only change raises PATCH. Pushing that tag is the version step. GitHub Actions builds each archive with cgo on a runner of that operating system, writes the tag into the binary, and attaches the archives to the [GitHub Release](https://github.com/cionz0/hdsort/releases). That job then deletes every release older than the two newest. The git tags stay, so an older version can still be built from that tag. A local checkout stays `v0.0.0` until that tag is written into the binary.
 
-Download the archive for the machine and open it. Go is not required. On macOS, open `hdsort.app`: Finder shows its icon. On Windows, `hdsort_windows_amd64.exe` carries the same icon. On Linux, the archive also contains `hdsort.png` and `hdsort.desktop`; the file manager shows that icon after the desktop entry is installed.
+Download the archive for this computer from the [GitHub Release](https://github.com/cionz0/hdsort/releases). Go is not required. Only the two newest releases stay on that page.
 
 | Machine | Archive |
 | --- | --- |
@@ -45,6 +45,26 @@ Download the archive for the machine and open it. Go is not required. On macOS, 
 | Linux x86-64 | `hdsort_linux_amd64.tar.gz` |
 | Linux arm64 | `hdsort_linux_arm64.tar.gz` |
 | Windows x86-64 | `hdsort_windows_amd64.zip` (contains `hdsort_windows_amd64.exe`) |
+
+On macOS, expand the archive and open `hdsort.app`. Finder shows its icon. The release build marks the program executable. A download from the browser also sets the quarantine attribute, and macOS then refuses to open the app. Clear that attribute on the copy you keep:
+
+```bash
+tar -xzf hdsort_darwin_arm64.tar.gz
+xattr -dr com.apple.quarantine hdsort.app
+open hdsort.app
+```
+
+Use `hdsort_darwin_amd64.tar.gz` on Intel. If the executable bit inside the app is missing, restore it with `chmod +x hdsort.app/Contents/MacOS/hdsort`.
+
+On Linux, expand the archive. The program is the file `hdsort_linux_amd64` or `hdsort_linux_arm64`. The archive also contains `hdsort.png` and `hdsort.desktop`; the file manager shows that icon after the desktop entry is installed. If the program is not executable, mark it and start it:
+
+```bash
+tar -xzf hdsort_linux_amd64.tar.gz
+chmod +x hdsort_linux_amd64
+./hdsort_linux_amd64
+```
+
+On Windows, expand the zip and run `hdsort_windows_amd64.exe`. It carries the same icon. When Explorer blocks a file downloaded from the browser, unblock that exe and run it again.
 
 The binary talks only to folders on that computer. It is not a cloud service.
 
