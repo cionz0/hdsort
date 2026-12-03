@@ -77,6 +77,7 @@ sequenceDiagram
   Owner->>Window: Expand a folder
   opt The owner opens About
     Owner->>Window: About
+    Note over Window: The menu action returns. The panel opens on a later frame
     Window-->>Owner: Version, build time, and copyright
     Owner->>Window: Check for Updates
     alt A newer release exists

@@ -43,6 +43,7 @@ Status below is the source of truth for “what is next.” The session that fin
 | 35 | [prompts/35-files-that-do-not-open.md](../prompts/35-files-that-do-not-open.md) | done (`internal/app`) | Report a JPEG, PNG, or GIF that does not decode |
 | 36 | [prompts/36-reorganize-by-file-type.md](../prompts/36-reorganize-by-file-type.md) | done (`internal/app`) | Propose moving the selected folder's files into type folders |
 | 37 | [prompts/37-about.md](../prompts/37-about.md) | done (`internal/app`) | About panel, and a quiet check for a newer GitHub release |
+| 38 | [prompts/38-about-menu-stays-responsive.md](../prompts/38-about-menu-stays-responsive.md) | done (`internal/app`) | About from the macOS menu opens the panel and the window stays responsive |
 
 ## How to run a session
 

@@ -11,6 +11,36 @@ import (
 	"github.com/cionz0/hdsort/internal/app"
 )
 
+func TestAcceptance_AboutMenuReturnsBeforeRedraw(t *testing.T) {
+	app.RequestAbout(nil)
+	release := make(chan struct{})
+	ran := make(chan struct{})
+	returned := make(chan struct{})
+	go func() {
+		defer close(returned)
+		app.RequestAbout(func() {
+			<-release
+			close(ran)
+		})
+	}()
+	select {
+	case <-returned:
+	case <-time.After(time.Second):
+		t.Fatal("RequestAbout did not return while redraw was blocked")
+	}
+	select {
+	case <-ran:
+		t.Fatal("redraw finished before the channel was released")
+	default:
+	}
+	close(release)
+	select {
+	case <-ran:
+	case <-time.After(time.Second):
+		t.Fatal("redraw did not run after release")
+	}
+}
+
 func TestAcceptance_AboutShowsVersionAndCopyright(t *testing.T) {
 	built := time.Date(2026, 12, 1, 22, 11, 0, 0, time.UTC)
 	now := built.Add(24 * time.Hour)

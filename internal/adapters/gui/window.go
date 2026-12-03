@@ -53,10 +53,12 @@ func Run(d Deps) error {
 	w.Option(gioapp.Title("hdsort"), gioapp.Size(unit.Dp(960), unit.Dp(720)))
 	ui := newUI(d, w)
 	installAboutMenu(func() {
-		ui.mu.Lock()
-		ui.aboutOpen = true
-		ui.mu.Unlock()
-		w.Invalidate()
+		app.RequestAbout(func() {
+			ui.mu.Lock()
+			ui.aboutOpen = true
+			ui.mu.Unlock()
+			w.Invalidate()
+		})
 	})
 	go func() {
 		err := ui.loop(w)

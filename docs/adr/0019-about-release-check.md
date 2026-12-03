@@ -22,3 +22,4 @@ These are the only two exceptions to ADR-0013. A scan still does not open a brow
 - A local build stays `v0.0.0` and has no build time until the release workflow sets `main.built` to the commit time.
 - The check uses `net/http`. The browser open is the existing launcher port.
 - The macOS menu item uses AppKit through cgo, which ADR-0012 already enables. It is not a new library.
+- The macOS menu action records the request and returns. The panel opens on a later frame. The redraw does not run on the menu thread.
