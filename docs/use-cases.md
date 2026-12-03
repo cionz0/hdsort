@@ -67,6 +67,7 @@ sequenceDiagram
   participant Policy as Keeper policy
   participant Scan as Scan use case
   participant Trash as Trash port
+  participant Browser as Browser
   Window->>Policy: Exact group
   alt A library survivor or a plain name wins
     Policy-->>Window: Keeper, delete list, reason code
@@ -74,6 +75,18 @@ sequenceDiagram
     Policy-->>Window: No recommendation
   end
   Owner->>Window: Expand a folder
+  opt The owner opens About
+    Owner->>Window: About
+    Window-->>Owner: Version, build time, and copyright
+    Owner->>Window: Check for Updates
+    alt A newer release exists
+      Window-->>Owner: Download that version
+      Owner->>Window: Download
+      Window->>Browser: Open the release page
+    else The check finds nothing newer
+      Note over Window: The panel stays as it was
+    end
+  end
   alt The owner selects a directory
     Owner->>Window: Select the directory
     Window-->>Owner: Trash this folder and its contents, Make space, empty items, temporary names, images that do not open, and Arrange by type

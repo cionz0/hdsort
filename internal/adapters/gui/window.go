@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -24,6 +25,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"github.com/cionz0/hdsort/assets/icon"
 	"github.com/cionz0/hdsort/internal/app"
 	"github.com/cionz0/hdsort/internal/domain"
 )
@@ -40,6 +42,8 @@ type Deps struct {
 	Trash   app.Trasher
 	Disk    app.Relocator
 	DataDir string
+	Version string
+	Built   string
 }
 
 // Run opens the review window and blocks until it closes.
@@ -48,6 +52,12 @@ func Run(d Deps) error {
 	w := new(gioapp.Window)
 	w.Option(gioapp.Title("hdsort"), gioapp.Size(unit.Dp(960), unit.Dp(720)))
 	ui := newUI(d, w)
+	installAboutMenu(func() {
+		ui.mu.Lock()
+		ui.aboutOpen = true
+		ui.mu.Unlock()
+		w.Invalidate()
+	})
 	go func() {
 		err := ui.loop(w)
 		if err != nil {
@@ -91,6 +101,11 @@ type ui struct {
 	keepScan                widget.Clickable
 	rememberOriginals       widget.Clickable
 	stopOriginals           widget.Clickable
+	aboutBtn                widget.Clickable
+	copyInfo                widget.Clickable
+	checkUpdate             widget.Clickable
+	downloadUpdate          widget.Clickable
+	closeAbout              widget.Clickable
 	suggestList             widget.List
 	emptyList               widget.List
 	tempList                widget.List
@@ -130,6 +145,11 @@ type ui struct {
 	palette      app.Palette
 	themeAt      time.Time
 	ops          op.Ops
+	aboutOpen    bool
+	offer        app.ReleaseOffer
+	updateBusy   bool
+	appIcon      paint.ImageOp
+	hasIcon      bool
 }
 
 func newUI(d Deps, w *gioapp.Window) *ui {
@@ -162,6 +182,10 @@ func newUI(d Deps, w *gioapp.Window) *ui {
 	ui.spaceAge.SingleLine = true
 	ui.spaceAge.SetText("0")
 	ui.spaceOrder.Value = app.OrderDefault
+	if img, err := png.Decode(bytes.NewReader(icon.PNG)); err == nil {
+		ui.appIcon = paint.NewImageOp(img)
+		ui.hasIcon = true
+	}
 	return ui
 }
 
@@ -215,6 +239,8 @@ func (u *ui) layout(gtx layout.Context) layout.Dimensions {
 	warnings := cloneGroups(u.warnings)
 	confirmed := cloneGroups(u.confirmed)
 	scanned := u.view.Total > 0 || u.view.Done > 0
+	aboutOpen := u.aboutOpen
+	offer := u.offer
 	u.mu.Unlock()
 	gtx.Execute(op.InvalidateCmd{At: gtx.Now.Add(time.Second)})
 	if !slot.Determinate && (slot.StartDisabled || slot.ApplyDisabled) {
@@ -233,6 +259,23 @@ func (u *ui) layout(gtx layout.Context) layout.Dimensions {
 	if !slot.ApplyDisabled && u.apply.Clicked(gtx) {
 		u.applyPlan()
 	}
+	if u.aboutBtn.Clicked(gtx) {
+		u.mu.Lock()
+		u.aboutOpen = true
+		u.mu.Unlock()
+		aboutOpen = true
+	}
+	if u.closeAbout.Clicked(gtx) {
+		u.mu.Lock()
+		u.aboutOpen = false
+		u.mu.Unlock()
+		aboutOpen = false
+	}
+	if aboutOpen {
+		return layout.UniformInset(unit.Dp(12)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			return u.aboutPanel(gtx, offer)
+		})
+	}
 	return layout.UniformInset(unit.Dp(12)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Rigid(material.H6(u.th, "hdsort").Layout),
@@ -241,6 +284,8 @@ func (u *ui) layout(gtx layout.Context) layout.Dimensions {
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(u.quietButton(&u.pick, "Choose folder")),
+					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
+					layout.Rigid(u.quietButton(&u.aboutBtn, "About")),
 					layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
 					layout.Flexed(1, u.hint(u.labelRoot())),
 				)

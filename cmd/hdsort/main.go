@@ -54,5 +54,7 @@ func defaultWindow() error {
 		Trash:   trasher,
 		Disk:    filesystem.NewOpener(),
 		DataDir: filepath.Dir(lib),
+		Version: Version(),
+		Built:   Built(),
 	})
 }

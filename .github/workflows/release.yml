@@ -70,7 +70,7 @@ jobs:
           if [ "$GOOS" = "windows" ]; then
             bin="${name}.exe"
           fi
-          go build -ldflags "-X main.version=${VERSION}" -o "$stage/$bin" ./cmd/hdsort
+          go build -ldflags "-X main.version=${VERSION} -X main.built=$(git show -s --format=%cI HEAD)" -o "$stage/$bin" ./cmd/hdsort
           if [ "$GOOS" = "darwin" ]; then
             app="$stage/hdsort.app/Contents"
             mkdir -p "$app/MacOS" "$app/Resources"
