@@ -45,6 +45,7 @@ Status below is the source of truth for “what is next.” The session that fin
 | 37 | [prompts/37-about.md](../prompts/37-about.md) | done (`internal/app`) | About panel, and a quiet check for a newer GitHub release |
 | 38 | [prompts/38-about-menu-stays-responsive.md](../prompts/38-about-menu-stays-responsive.md) | done (`internal/app`) | About from the macOS menu opens the panel and the window stays responsive |
 | 39 | [prompts/39-about-popup.md](../prompts/39-about-popup.md) | done (`internal/app`) | About opens in its own window, and a current release says nothing new today |
+| 40 | [prompts/40-one-tool-at-a-time.md](../prompts/40-one-tool-at-a-time.md) | done (`internal/app`) | The review shows one tool at a time, and Compare covers that tool's list |
 
 ## How to run a session
 

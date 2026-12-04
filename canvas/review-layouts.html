@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinque modi di rivedere la cartella</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f6f4;
+    --chrome: #ecebe8;
+    --elev: #ffffff;
+    --text: #1c1c1a;
+    --muted: #5c5c57;
+    --faint: #8a8a84;
+    --line: #d8d7d2;
+    --fill: #efeee9;
+    --fill-2: #e4e3de;
+    --accent: #2f5d50;
+    --on-accent: #f7f7f4;
+    --warn-bg: #f3ead6;
+    --warn: #6a4b16;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --chrome: #262624;
+      --elev: #222220;
+      --text: #f2f1ec;
+      --muted: #b7b6ae;
+      --faint: #8d8c84;
+      --line: #3a3935;
+      --fill: #2c2c29;
+      --fill-2: #34342f;
+      --accent: #8fbfa8;
+      --on-accent: #14241c;
+      --warn-bg: #3a3224;
+      --warn: #e6d3a4;
+    }
+  }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 ui-sans-serif, system-ui, sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 28px 20px 48px; }
+  .banner { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+  h1 { font-size: 24px; font-weight: 500; margin: 0 0 8px; }
+  .lead { margin: 0 0 16px; color: var(--muted); }
+  .switch { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--fill); color: var(--text); border-radius: 6px; padding: 4px 10px; }
+  button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .window { background: var(--elev); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .titlebar { display: flex; justify-content: space-between; padding: 8px 12px; background: var(--chrome); border-bottom: 1px solid var(--line); font-size: 12px; }
+  .split { display: grid; min-height: 340px; }
+  .split.two { grid-template-columns: 220px 1fr; }
+  .split.rail-grid { grid-template-columns: 148px 1fr; }
+  .split.side { grid-template-columns: 1fr 220px; }
+  .pane { padding: 10px 12px; }
+  .pane + .pane, .rail { border-left: 1px solid var(--line); }
+  .rail { background: var(--fill); border-left: 0; border-right: 1px solid var(--line); padding: 8px; }
+  .tool { padding: 6px 8px; border-radius: 4px; color: var(--muted); font-size: 12px; }
+  .tool.on { background: var(--fill-2); color: var(--text); }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 8px; border-radius: 4px; font-size: 13px; }
+  .row.mark { background: var(--fill); }
+  .meta { color: var(--muted); }
+  .head { display: flex; justify-content: space-between; padding: 8px 4px 0; font-size: 13px; }
+  .bar { height: 8px; background: var(--fill); border-radius: 4px; margin-top: 4px; }
+  .bar span { display: block; height: 8px; background: var(--accent); border-radius: 4px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .shot { height: 140px; background: var(--fill); border-radius: 6px; }
+  .thumbs { display: flex; gap: 8px; margin-top: 8px; }
+  .thumb { width: 72px; padding: 6px; border: 1px solid var(--line); border-radius: 4px; font-size: 11px; color: var(--muted); }
+  .thumb.on { border-color: var(--accent); }
+  .chip { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 4px; background: var(--fill-2); }
+  .chip.on { background: var(--accent); color: var(--on-accent); }
+  .warn { margin-top: 8px; padding: 8px 10px; background: var(--warn-bg); color: var(--warn); border-radius: 6px; font-size: 13px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; padding: 12px; }
+  h2 { font-size: 20px; font-weight: 500; margin: 0; }
+  .note { margin-top: 14px; }
+  .note p { margin: 6px 0; }
+  .src { font-weight: 500; }
+  .small { color: var(--muted); font-size: 13px; }
+  .stack { display: flex; flex-direction: column; gap: 8px; }
+  .modes { display: flex; gap: 8px; padding: 8px 12px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="banner">Questa è la vista iniziale, apribile senza Cursor. Le scelte fatte a mano restano nel canvas.</p>
+  <h1>Cinque modi di rivedere la cartella</h1>
+  <p class="lead">Schemi, non schermate dei programmi. I file sono di esempio. Apply resta l’unico gesto che sposta nel cestino.</p>
+  <div class="switch" id="switch"></div>
+  <div id="view"></div>
+</main>
+<script>
+const layouts = {
+  tools: {
+    source: "Krokiet, l’interfaccia attuale di Czkawka",
+    keep: "Ogni lavoro che hdsort fa già: duplicati, simili, spazio, vuoti, temporanei, immagini, tipo.",
+    change: "Un solo strumento alla volta. Il confronto delle immagini copre la lista, non apre un’altra finestra.",
+    lose: "Non vedi insieme l’albero delle cartelle e tutte le liste.",
+    body: `<div class="window"><div class="titlebar"><span>hdsort</span><span>Holiday</span></div>
+      <div class="split rail-grid"><div class="rail">${["Duplicates","Similar","Make space","Empty","Temporary","Unreadable","By type"].map((n,i)=>`<div class="tool${i===0?" on":""}">${n}</div>`).join("")}</div>
+      <div class="pane stack"><div class="row"><b>3 copies · IMG_2044.jpg</b><span class="chip">Compare</span></div>
+      <div class="row"><span>holiday/IMG_2044.jpg</span><span class="meta">2.4 MB · keeper</span></div>
+      <div class="row mark"><span>Downloads/IMG_2044 (1).jpg</span><span class="meta">2.4 MB · Delete</span></div>
+      <div class="row mark"><span>Desktop/copy.jpg</span><span class="meta">2.4 MB · Delete</span></div>
+      <div class="warn">L’ultima copia di un file unico resta una conferma, non un segno automatico.</div></div></div></div>`
+  },
+  now: {
+    source: "hdsort, oggi",
+    keep: "Outline, Make space, vuoti, temporanei, immagini illeggibili e Arrange by type sono già qui.",
+    change: "Niente. È la finestra che non ti convince: tutto è impilato nel riquadro di sinistra.",
+    lose: "Il confronto delle copie appare solo se selezioni un gruppo.",
+    body: `<div class="window"><div class="titlebar"><span>hdsort</span><span>Holiday</span></div>
+      <div class="split two"><div class="pane stack"><b>Holiday</b><span class="small">1.2 MB/4.8 MB</span><span>Trash this folder</span><span>Keep for this scan</span><b>Make space</b><span class="small">video.mov</span><b>Empty</b><span class="small">Camera</span><b>Temporary</b><span class="small">draft.tmp</span><span>Arrange by type</span></div>
+      <div class="pane"><p class="small">Seleziona un gruppo per vedere le copie.</p><span class="chip on">Apply</span> <span class="chip">Dry run</span></div></div></div>`
+  },
+  table: {
+    source: "dupeGuru",
+    keep: "Il keeper resta non segnato. Le copie da togliere sono segnate. La cartella originali non si tocca.",
+    change: "Dopo la scansione c’è una tabella di gruppi, non un outline. L’anteprima non è sempre aperta.",
+    lose: "Make space, vuoti e temporanei non stanno su questa schermata: servirebbe un altro modo.",
+    body: `<div class="window"><div class="titlebar"><span>hdsort</span><span>Holiday</span></div>
+      <div class="modes"><span class="chip on">Contents</span><span class="chip">Filename</span><span class="chip">Folders</span></div>
+      <div class="pane"><div class="head"><b>IMG_2044.jpg</b><span class="small">3 files · 4.8 MB</span></div>
+      <div class="row"><span>holiday/IMG_2044.jpg</span><span class="meta">reference</span></div>
+      <div class="row mark"><span>Downloads/IMG_2044 (1).jpg</span><span class="meta">marked</span></div>
+      <div class="row mark"><span>Desktop/copy.jpg</span><span class="meta">marked</span></div>
+      <div class="head"><b>notes.txt</b><span class="small">2 files · 12 KB</span></div>
+      <div class="row"><span>work/notes.txt</span><span class="meta">reference</span></div>
+      <div class="row mark"><span>Desktop/notes.txt</span><span class="meta">marked</span></div>
+      <div class="foot"><span class="small">2 marked · 2.4 MB</span><span class="chip on">Send marked to Trash</span></div></div></div>`
+  },
+  summary: {
+    source: "Gemini 2",
+    keep: "Le categorie restano quelle di hdsort. Il cestino aspetta Apply.",
+    change: "Prima un riepilogo dello spazio. Poi una categoria. In basso, solo i file già segnati.",
+    lose: "La prima schermata non mostra i percorsi. I simili non vengono segnati da soli.",
+    body: `<div class="window"><div class="titlebar"><span>hdsort</span><span>Holiday</span></div>
+      <div class="split side"><div class="pane stack"><h2>2.4 MB ready</h2><p class="small">Exact copies already marked. Similar files are not.</p>
+      ${bar("Duplicates","2.4 MB","70%")}${bar("Similar","review","40%")}${bar("Empty and temporary","18 KB","12%")}
+      <div><span class="chip">Review</span> <span class="chip on">Apply marked</span></div></div>
+      <div class="pane rail"><b>Selected</b><div>Downloads/IMG_2044 (1).jpg</div><div>Desktop/copy.jpg</div><div class="small">holiday/IMG_2044.jpg stays</div></div></div></div>`
+  },
+  compare: {
+    source: "Confronto di Krokiet e griglia di Gemini 2",
+    keep: "Keep, Delete e Open restano sulla copia. L’ultima copia chiede conferma.",
+    change: "La finestra è il confronto: due anteprime grandi e una striscia dei gruppi.",
+    lose: "Cartelle, spazio e Arrange by type escono da questa vista.",
+    body: `<div class="window"><div class="titlebar"><span>hdsort</span><span>Holiday</span></div>
+      <div class="pane"><div class="modes" style="padding-left:0"><span class="small">Group 1 of 2</span><span class="chip on">Side by side</span><span class="chip">Split</span></div>
+      <div class="pair"><div><div class="shot"></div><b>IMG_2044.jpg</b><div class="small">holiday/ · 2.4 MB</div><span class="chip">Keep</span></div>
+      <div><div class="shot"></div><b>copy.jpg</b><div class="small">Desktop/ · 2.4 MB</div><span class="chip on">Delete</span></div></div>
+      <div class="thumbs"><div class="thumb on">2044</div><div class="thumb">notes</div></div></div></div>`
+  }
+};
+function bar(label, amount, width) {
+  return `<div><div class="row" style="padding-left:0"><span>${label}</span><span class="meta">${amount}</span></div><div class="bar"><span style="width:${width}"></span></div></div>`;
+}
+const order = ["tools","now","table","summary","compare"];
+const names = { tools:"Strumenti", now:"Ora", table:"Tabella", summary:"Riepilogo", compare:"Confronto" };
+const sw = document.getElementById("switch");
+const view = document.getElementById("view");
+let current = "tools";
+function paint() {
+  sw.innerHTML = order.map((id) => `<button type="button" data-id="${id}" aria-pressed="${id===current}">${names[id]}</button>`).join("");
+  const item = layouts[current];
+  view.innerHTML = item.body + `<div class="note"><p><span class="src">Presa da</span> ${item.source}</p><p>${item.keep}</p><p>${item.change}</p><p class="small">${item.lose}</p></div>`;
+}
+sw.addEventListener("click", (event) => {
+  const id = event.target.getAttribute("data-id");
+  if (!id) return;
+  current = id;
+  paint();
+});
+paint();
+</script>
+</body>
+</html>
